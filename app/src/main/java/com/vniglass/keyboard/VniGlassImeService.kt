@@ -199,6 +199,19 @@ class VniGlassImeService : InputMethodService() {
         }
     }
 
+    override fun onComputeInsets(outInsets: Insets) {
+        super.onComputeInsets(outInsets)
+        if (prefs.floatingGlassMode && ::rootDock.isInitialized) {
+            val decorH = window?.window?.decorView?.height ?: 0
+            if (decorH > 0) {
+                // Keep app content behind keyboard un-pushed so live feed/chat blurs directly under the glass!
+                outInsets.contentTopInsets = decorH
+                outInsets.visibleTopInsets = (decorH - rootWrapper.height).coerceAtLeast(0)
+                outInsets.touchableInsets = Insets.TOUCHABLE_INSETS_VISIBLE
+            }
+        }
+    }
+
     override fun onCreateInputView(): View {
         rootWrapper = FrameLayout(this).apply {
             layoutParams = ViewGroup.LayoutParams(
@@ -334,7 +347,8 @@ class VniGlassImeService : InputMethodService() {
         val isDark = prefs.isDarkActive(this)
         val dockBg = SoftGlassStyle.dockBackground(this, prefs)
         val chinPx = SoftGlassStyle.dp(this, prefs.bottomChinDp.toFloat())
-        rootDock.setPadding(0, 0, 0, maxOf(chinPx, navBottomInsetPx + SoftGlassStyle.dp(this, 10f)))
+        val sidePad = if (prefs.floatingGlassMode) SoftGlassStyle.dp(this, 8f) else 0
+        rootDock.setPadding(sidePad, 0, sidePad, maxOf(chinPx, navBottomInsetPx + SoftGlassStyle.dp(this, 10f)))
         topRimView.visibility = if (prefs.softScatter) View.VISIBLE else View.GONE
         topRimView.background = SoftGlassStyle.prismaticTopRim(this, prefs)
         val iconTint = ColorStateList.valueOf(SoftGlassStyle.textColor(this, prefs))

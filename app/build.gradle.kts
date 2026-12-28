@@ -4,8 +4,8 @@ plugins {
 }
 
 val ciRunNumber = System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull()
-val computedVersionCode = if (ciRunNumber != null) 10 + ciRunNumber else 2
-val computedVersionName = if (ciRunNumber != null) "1.1.$ciRunNumber" else "1.1.0"
+val computedVersionCode = if (ciRunNumber != null) 20 + ciRunNumber else 20
+val computedVersionName = if (ciRunNumber != null) "1.2.$ciRunNumber" else "1.2.0"
 
 android {
     namespace = "com.vniglass.keyboard"
@@ -19,9 +19,22 @@ android {
         versionName = computedVersionName
     }
 
+    signingConfigs {
+        getByName("debug") {
+            storeFile = file("vni-glass.jks")
+            storePassword = "vniglass2026"
+            keyAlias = "vniglass"
+            keyPassword = "vniglass2026"
+        }
+    }
+
     buildTypes {
+        getByName("debug") {
+            signingConfig = signingConfigs.getByName("debug")
+        }
         release {
             isMinifyEnabled = false
+            signingConfig = signingConfigs.getByName("debug")
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"

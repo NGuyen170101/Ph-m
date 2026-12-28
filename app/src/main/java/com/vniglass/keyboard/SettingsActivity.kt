@@ -166,7 +166,7 @@ class SettingsActivity : AppCompatActivity() {
         addSlider("Kích cỡ nút bấm", 82, 122, prefs.keySizePct, "%") { prefs.keySizePct = it }
         addSlider("Độ nâng bàn phím (Đệm đáy)", 0, 72, prefs.bottomChinDp, "dp") { prefs.bottomChinDp = it }
         addSlider("Độ trễ trượt chọn đè phím", 40, 200, prefs.lpSlideDelayMs, "ms") { prefs.lpSlideDelayMs = it }
-        addSlider("Thời lượng rung phím", 5, 60, prefs.hapticDurationMs, "ms", previewHaptic = true) { prefs.hapticDurationMs = it }
+        addSlider("Thời lượng rung phím (thấp nhất 2ms)", 2, 40, prefs.hapticDurationMs, "ms", previewHaptic = true) { prefs.hapticDurationMs = it }
         addSlider("Cường độ rung xúc giác", 1, 255, prefs.hapticStrength, "", previewHaptic = true) { prefs.hapticStrength = it }
 
         addButton("Kiểm tra rung ngay") { HapticHelper.tap(root, this, prefs, force = true) }
@@ -174,7 +174,9 @@ class SettingsActivity : AppCompatActivity() {
         addToggle("Rung độc lập (vẫn rung khi tắt xúc giác máy)", prefs.hapticBypassSystem) { prefs.hapticBypassSystem = it }
         addToggle("Nút Enter luôn xuống dòng", prefs.enterAlwaysNewline) { prefs.enterAlwaysNewline = it }
         addToggle("Tự động cập nhật kho Emoji mới (Real-time)", prefs.liveEmojiAutoSync) { prefs.liveEmojiAutoSync = it }
-        addToggle("Hiệu ứng tán xạ Soft Glass (HyperOS 4)", prefs.softScatter) { prefs.softScatter = it }
+        addToggle("Chế độ Kính nổi đè nội dung (không hất app lên để rõ blur)", prefs.floatingGlassMode) { prefs.floatingGlassMode = it }
+        addToggle("Ánh sáng tán xạ nội tại (đẹp cả trên nền trơn)", prefs.ambientLightMesh) { prefs.ambientLightMesh = it }
+        addToggle("Hiệu ứng tán xạ viền Soft Glass (HyperOS 4)", prefs.softScatter) { prefs.softScatter = it }
         addToggle("Hiện hàng phím số cố định", prefs.numberRow) { prefs.numberRow = it }
         addToggle("Kiểu bỏ dấu mới (hòa, thúy)", prefs.modernTone) { prefs.modernTone = it }
         addToggle("Bỏ dấu tự do ở cuối từ", prefs.freeTone) { prefs.freeTone = it }

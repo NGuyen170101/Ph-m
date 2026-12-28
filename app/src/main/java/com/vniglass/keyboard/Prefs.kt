@@ -79,12 +79,22 @@ class Prefs(context: Context) {
         set(v) = sp.edit().putBoolean("haptic_bypass_system", v).apply()
 
     var hapticDurationMs: Int
-        get() = sp.getInt("haptic_duration_ms", 16) // 5..60ms crisp tick
-        set(v) = sp.edit().putInt("haptic_duration_ms", v.coerceIn(5, 60)).apply()
+        get() = sp.getInt("haptic_dur_v2", 5) // 2..40ms ultra-light micro-tick
+        set(v) = sp.edit().putInt("haptic_dur_v2", v.coerceIn(2, 40)).apply()
 
     var hapticStrength: Int
-        get() = sp.getInt("haptic_strength", 185) // 1..255 amplitude
-        set(v) = sp.edit().putInt("haptic_strength", v.coerceIn(1, 255)).apply()
+        get() = sp.getInt("haptic_amp_v2", 35) // 1..255 amplitude (whisper-light default)
+        set(v) = sp.edit().putInt("haptic_amp_v2", v.coerceIn(1, 255)).apply()
+
+    // Floating Glass Overlay: app content is NOT pushed up so live content blurs directly behind keyboard
+    var floatingGlassMode: Boolean
+        get() = sp.getBoolean("floating_glass_mode", false)
+        set(v) = sp.edit().putBoolean("floating_glass_mode", v).apply()
+
+    // Subtle HyperOS 4 ambient soft-light sheen inside dock so blur feels rich even over solid pages
+    var ambientLightMesh: Boolean
+        get() = sp.getBoolean("ambient_light_mesh", true)
+        set(v) = sp.edit().putBoolean("ambient_light_mesh", v).apply()
 
     var enterAlwaysNewline: Boolean
         get() = sp.getBoolean("enter_always_newline", true)

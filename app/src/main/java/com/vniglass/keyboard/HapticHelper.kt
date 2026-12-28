@@ -53,7 +53,7 @@ object HapticHelper {
     }
 
     fun vibrateMotor(context: Context, prefs: Prefs, bypassTouchSetting: Boolean = true): Boolean {
-        val dur = prefs.hapticDurationMs.toLong().coerceIn(5L, 60L)
+        val dur = prefs.hapticDurationMs.toLong().coerceIn(2L, 40L)
         val rawAmp = prefs.hapticStrength.coerceIn(1, 255)
         return try {
             val vibrator = getVibrator(context) ?: return false

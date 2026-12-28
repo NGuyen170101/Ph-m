@@ -2,24 +2,53 @@ package com.vniglass.keyboard
 
 import android.content.Context
 import android.graphics.Color
+import android.graphics.drawable.Drawable
 import android.graphics.drawable.GradientDrawable
+import android.graphics.drawable.LayerDrawable
 import android.util.TypedValue
 
 object SoftGlassStyle {
     fun dp(ctx: Context, v: Float): Int =
         TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, v, ctx.resources.displayMetrics).toInt()
 
-    fun dockBackground(ctx: Context, prefs: Prefs): GradientDrawable {
+    fun dockBackground(ctx: Context, prefs: Prefs): Drawable {
         val isDark = prefs.isDarkActive(ctx)
         val alpha = (prefs.glassOpacity * 255 / 100).coerceIn(76, 242)
-        val color = when {
+        val corner = if (prefs.floatingGlassMode) dp(ctx, 22f).toFloat() else 0f
+        val baseColor = when {
             prefs.scrimPreset == 2 -> Color.argb(alpha, 13, 21, 40)   // Midnight Navy Cushion
             isDark -> Color.argb(alpha, 16, 20, 30)                   // Smoked Obsidian Dark Cushion
             else -> Color.argb(alpha, 244, 247, 252)                  // Frost White Light Cushion
         }
-        return GradientDrawable().apply {
-            setColor(color)
+        val base = GradientDrawable().apply {
+            setColor(baseColor)
+            cornerRadius = corner
+            if (prefs.floatingGlassMode) {
+                setStroke(
+                    dp(ctx, 1f).coerceAtLeast(1),
+                    if (isDark) Color.argb(72, 255, 255, 255) else Color.argb(180, 255, 255, 255)
+                )
+            }
         }
+        if (!prefs.ambientLightMesh) return base
+
+        val sheenColors = if (isDark) {
+            intArrayOf(
+                Color.argb(34, 56, 189, 248),
+                Color.argb(14, 167, 139, 250),
+                Color.argb(0, 15, 23, 42)
+            )
+        } else {
+            intArrayOf(
+                Color.argb(46, 186, 230, 253),
+                Color.argb(26, 221, 214, 254),
+                Color.argb(0, 255, 255, 255)
+            )
+        }
+        val sheen = GradientDrawable(GradientDrawable.Orientation.TL_BR, sheenColors).apply {
+            cornerRadius = corner
+        }
+        return LayerDrawable(arrayOf(base, sheen))
     }
 
     fun prismaticTopRim(ctx: Context, prefs: Prefs): GradientDrawable {
