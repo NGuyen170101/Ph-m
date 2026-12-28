@@ -112,42 +112,44 @@ class SettingsActivity : AppCompatActivity() {
             }
         }
 
-        // Theme Mode 3-way selector: Auto / Light / Dark
-        val themeStatusTv = TextView(this).apply {
+        // 4-way Backdrop Scrim customization
+        val scrimStatusTv = TextView(this).apply {
             setPadding(0, SoftGlassStyle.dp(context, 6f), 0, SoftGlassStyle.dp(context, 4f))
         }
-        fun refreshThemeLabel() {
-            themeStatusTv.text = when (prefs.themeMode) {
-                0 -> "Chế độ nền: Tự động theo hệ thống"
-                1 -> "Chế độ nền: Nền sáng Soft Glass (dễ nhìn)"
-                else -> "Chế độ nền: Nền tối Dark Glass"
+        fun refreshScrimLabel() {
+            scrimStatusTv.text = when (prefs.scrimPreset) {
+                0 -> "Lớp đệm nền: Tự động theo hệ thống"
+                1 -> "Lớp đệm nền: Kính khói tối (Smoked Dark)"
+                2 -> "Lớp đệm nền: Xanh đêm (Midnight)"
+                else -> "Lớp đệm nền: Trắng sương (Frost Light)"
             }
         }
-        refreshThemeLabel()
-        root.addView(themeStatusTv)
+        refreshScrimLabel()
+        root.addView(scrimStatusTv)
 
-        val themeRow = LinearLayout(this).apply {
+        val scrimRow = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             layoutParams = LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT
             ).apply { bottomMargin = SoftGlassStyle.dp(context, 10f) }
         }
-        listOf(0 to "Tự động", 1 to "Sáng", 2 to "Tối").forEach { (mode, label) ->
-            themeRow.addView(Button(this).apply {
+        listOf(0 to "Tự động", 1 to "Khói tối", 2 to "Xanh đêm", 3 to "Sáng").forEach { (mode, label) ->
+            scrimRow.addView(Button(this).apply {
                 text = label
+                textSize = 11.5f
                 layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
                 setOnClickListener {
-                    prefs.themeMode = mode
+                    prefs.scrimPreset = mode
                     HapticHelper.tap(this, this@SettingsActivity, prefs)
-                    refreshThemeLabel()
+                    refreshScrimLabel()
                 }
             })
         }
-        root.addView(themeRow)
+        root.addView(scrimRow)
 
         root.addView(EditText(this).apply {
-            hint = "Gõ thử VNI, nhấn Enter & kiểm tra rung tại đây..."
+            hint = "Gõ thử tiếng Việt VNI / tiếng Anh & kiểm tra rung tại đây..."
             minLines = 2
             layoutParams = LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
@@ -159,24 +161,24 @@ class SettingsActivity : AppCompatActivity() {
         })
 
         addSlider("Bán kính Blur nền (Android 12+)", 0, 80, prefs.blurRadius, "px") { prefs.blurRadius = it }
-        addSlider("Độ đục nền kính (giảm để rõ blur)", 30, 92, prefs.glassOpacity, "%") { prefs.glassOpacity = it }
-        addSlider("Độ nổi phím bấm", 65, 100, prefs.keyOpacity, "%") { prefs.keyOpacity = it }
+        addSlider("Độ che lớp đệm nền (tăng để đỡ phân tâm)", 30, 95, prefs.glassOpacity, "%") { prefs.glassOpacity = it }
+        addSlider("Độ nổi phím bấm", 55, 100, prefs.keyOpacity, "%") { prefs.keyOpacity = it }
         addSlider("Kích cỡ nút bấm", 82, 122, prefs.keySizePct, "%") { prefs.keySizePct = it }
         addSlider("Độ nâng bàn phím (Đệm đáy)", 0, 72, prefs.bottomChinDp, "dp") { prefs.bottomChinDp = it }
         addSlider("Độ trễ trượt chọn đè phím", 40, 200, prefs.lpSlideDelayMs, "ms") { prefs.lpSlideDelayMs = it }
-        addSlider("Thời lượng rung motor (tùy chỉnh)", 5, 60, prefs.hapticDurationMs, "ms", previewHaptic = true) { prefs.hapticDurationMs = it }
+        addSlider("Thời lượng rung phím", 5, 60, prefs.hapticDurationMs, "ms", previewHaptic = true) { prefs.hapticDurationMs = it }
         addSlider("Cường độ rung xúc giác", 1, 255, prefs.hapticStrength, "", previewHaptic = true) { prefs.hapticStrength = it }
 
         addButton("Kiểm tra rung ngay") { HapticHelper.tap(root, this, prefs, force = true) }
         addToggle("Rung phản hồi xúc giác khi ấn", prefs.hapticEnabled) { prefs.hapticEnabled = it }
-        addToggle("Dùng motor rung tùy chỉnh ms/cường độ (tắt = rung chuẩn hệ thống)", prefs.hapticCustomMotor) { prefs.hapticCustomMotor = it }
+        addToggle("Rung độc lập (vẫn rung khi tắt xúc giác máy)", prefs.hapticBypassSystem) { prefs.hapticBypassSystem = it }
         addToggle("Nút Enter luôn xuống dòng", prefs.enterAlwaysNewline) { prefs.enterAlwaysNewline = it }
         addToggle("Tự động cập nhật kho Emoji mới (Real-time)", prefs.liveEmojiAutoSync) { prefs.liveEmojiAutoSync = it }
         addToggle("Hiệu ứng tán xạ Soft Glass (HyperOS 4)", prefs.softScatter) { prefs.softScatter = it }
         addToggle("Hiện hàng phím số cố định", prefs.numberRow) { prefs.numberRow = it }
         addToggle("Kiểu bỏ dấu mới (hòa, thúy)", prefs.modernTone) { prefs.modernTone = it }
         addToggle("Bỏ dấu tự do ở cuối từ", prefs.freeTone) { prefs.freeTone = it }
-        addToggle("Tiên đoán ngôn ngữ Việt & Anh", prefs.predictionEnabled) { prefs.predictionEnabled = it }
+        addToggle("Tiên đoán song ngữ Việt & Anh", prefs.predictionEnabled) { prefs.predictionEnabled = it }
         addToggle("Gõ tắt (ko, dc, vn, tphcm...)", prefs.macrosEnabled) { prefs.macrosEnabled = it }
 
         setContentView(scroll)

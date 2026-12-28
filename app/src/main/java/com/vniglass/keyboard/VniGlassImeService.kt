@@ -262,11 +262,13 @@ class VniGlassImeService : InputMethodService() {
 
         keyboardRowsContainer = KeyboardTouchContainer(this).apply {
             orientation = LinearLayout.VERTICAL
+            clipChildren = false
+            clipToPadding = false
             setPadding(
                 SoftGlassStyle.dp(context, 5f),
                 0,
                 SoftGlassStyle.dp(context, 5f),
-                0
+                SoftGlassStyle.dp(context, 6f)
             )
         }
         rootDock.addView(keyboardRowsContainer)
@@ -816,16 +818,17 @@ class VniGlassImeService : InputMethodService() {
             return wrap
         }
 
-        // Theme button cycles: Auto (0) -> Light (1) -> Dark (2)
+        // Theme button cycles: Auto (0) -> Smoked Dark (1) -> Midnight Navy (2) -> Frost Light (3)
         toolbarIconsRow.addView(makeVectorBtn(R.drawable.ic_tb_theme) {
-            prefs.themeMode = (prefs.themeMode + 1) % 3
+            prefs.scrimPreset = (prefs.scrimPreset + 1) % 4
             applyWindowBlurAndTheme()
             rebuildKeyboardRows()
             if (textEditMode) buildTextEditPanel()
-            val label = when (prefs.themeMode) {
-                0 -> "Giao diện: Tự động theo hệ thống"
-                1 -> "Giao diện: Nền sáng Soft Glass"
-                else -> "Giao diện: Nền tối Dark Glass"
+            val label = when (prefs.scrimPreset) {
+                0 -> "Đệm nền: Tự động theo hệ thống"
+                1 -> "Đệm nền: Kính khói tối (Smoked Dark)"
+                2 -> "Đệm nền: Xanh đêm (Midnight)"
+                else -> "Đệm nền: Trắng sương (Frost Light)"
             }
             Toast.makeText(this, label, Toast.LENGTH_SHORT).show()
         })
@@ -1273,7 +1276,11 @@ class VniGlassImeService : InputMethodService() {
             keyboardRowsContainer.addView(row)
         }
 
-        val bottom = makeRow(0)
+        val bottom = makeRow(0).apply {
+            clipChildren = false
+            clipToPadding = false
+            setPadding(0, SoftGlassStyle.dp(context, 1f), 0, SoftGlassStyle.dp(context, 3f))
+        }
         bottom.addView(buildFlatFnKey(if (layoutMode == LayoutMode.ALPHA) "?123" else "ABC", 1.35f, keyH, gap) {
             flushComposing()
             layoutMode = if (layoutMode == LayoutMode.ALPHA) LayoutMode.SYM1 else LayoutMode.ALPHA
@@ -1709,14 +1716,22 @@ class VniGlassImeService : InputMethodService() {
             return
         }
 
-        if (isVietnamese && layoutMode == LayoutMode.ALPHA && raw.length == 1 && (ch.isLetter() || ch.isDigit())) {
-            if (ch.isDigit() && composingWord.isEmpty()) {
-                ic.commitText(raw, 1)
+        if (layoutMode == LayoutMode.ALPHA && raw.length == 1 &&
+            (ch.isLetter() || (isVietnamese && ch.isDigit()) || (!isVietnamese && ch == '\''))
+        ) {
+            if (isVietnamese) {
+                if (ch.isDigit() && composingWord.isEmpty()) {
+                    ic.commitText(raw, 1)
+                } else {
+                    val transformed = VniEngine.processKey(composingWord.toString(), ch, prefs.modernTone, prefs.freeTone)
+                    composingWord.setLength(0)
+                    composingWord.append(transformed)
+                    ic.setComposingText(transformed, 1)
+                }
             } else {
-                val transformed = VniEngine.processKey(composingWord.toString(), ch, prefs.modernTone, prefs.freeTone)
-                composingWord.setLength(0)
-                composingWord.append(transformed)
-                ic.setComposingText(transformed, 1)
+                // English composing buffer: powers instant English predictions & next-word suggestions
+                composingWord.append(ch)
+                ic.setComposingText(composingWord.toString(), 1)
             }
         } else {
             flushComposing()

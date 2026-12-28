@@ -11,12 +11,11 @@ object SoftGlassStyle {
 
     fun dockBackground(ctx: Context, prefs: Prefs): GradientDrawable {
         val isDark = prefs.isDarkActive(ctx)
-        val alpha = (prefs.glassOpacity * 255 / 100).coerceIn(76, 238)
-        val color = if (isDark) {
-            Color.argb(alpha, 18, 23, 34)
-        } else {
-            // Crisp bright frosted white-ice surface so it stays clean & legible over dark apps
-            Color.argb(alpha, 245, 248, 253)
+        val alpha = (prefs.glassOpacity * 255 / 100).coerceIn(76, 242)
+        val color = when {
+            prefs.scrimPreset == 2 -> Color.argb(alpha, 13, 21, 40)   // Midnight Navy Cushion
+            isDark -> Color.argb(alpha, 16, 20, 30)                   // Smoked Obsidian Dark Cushion
+            else -> Color.argb(alpha, 244, 247, 252)                  // Frost White Light Cushion
         }
         return GradientDrawable().apply {
             setColor(color)
@@ -27,11 +26,11 @@ object SoftGlassStyle {
         val isDark = prefs.isDarkActive(ctx)
         val colors = if (isDark) {
             intArrayOf(
-                Color.argb(35, 255, 255, 255),
-                Color.argb(170, 56, 189, 248),
-                Color.argb(210, 255, 255, 255),
-                Color.argb(165, 167, 139, 250),
-                Color.argb(35, 255, 255, 255)
+                Color.argb(25, 255, 255, 255),
+                Color.argb(140, 56, 189, 248),
+                Color.argb(190, 255, 255, 255),
+                Color.argb(135, 167, 139, 250),
+                Color.argb(25, 255, 255, 255)
             )
         } else {
             intArrayOf(
@@ -54,7 +53,7 @@ object SoftGlassStyle {
     ): GradientDrawable {
         val isDark = prefs.isDarkActive(ctx)
         val radius = dp(ctx, 11f).toFloat()
-        val kAlpha = (prefs.keyOpacity * 255 / 100).coerceIn(165, 255)
+        val kAlpha = (prefs.keyOpacity * 255 / 100).coerceIn(140, 255)
         val strokeW = dp(ctx, 1f).coerceAtLeast(1)
 
         if (isAccent) {
@@ -70,22 +69,29 @@ object SoftGlassStyle {
         }
 
         return if (isDark) {
-            val topA = when {
-                isPressed -> (kAlpha * 0.44f).toInt().coerceAtMost(255)
-                isFn -> (kAlpha * 0.18f).toInt()
-                else -> (kAlpha * 0.27f).toInt()
+            // Harmonized Smoked Obsidian Glass keys: blend naturally into dark blur with crisp specular rim
+            val colors = when {
+                isPressed -> intArrayOf(
+                    Color.argb(235, 72, 108, 168),
+                    Color.argb(225, 48, 76, 132)
+                )
+                isFn -> intArrayOf(
+                    Color.argb((kAlpha * 0.72f).toInt(), 30, 36, 50),
+                    Color.argb((kAlpha * 0.65f).toInt(), 22, 27, 39)
+                )
+                else -> intArrayOf(
+                    Color.argb((kAlpha * 0.88f).toInt().coerceAtLeast(165), 44, 52, 70),
+                    Color.argb((kAlpha * 0.82f).toInt().coerceAtLeast(150), 32, 39, 54)
+                )
             }
-            val botA = when {
-                isPressed -> (kAlpha * 0.28f).toInt().coerceAtMost(255)
-                isFn -> (kAlpha * 0.10f).toInt()
-                else -> (kAlpha * 0.16f).toInt()
+            val rimAlpha = when {
+                isPressed && prefs.softScatter -> 180
+                isFn -> 36
+                else -> 58
             }
-            GradientDrawable(
-                GradientDrawable.Orientation.TL_BR,
-                intArrayOf(Color.argb(topA, 255, 255, 255), Color.argb(botA, 226, 232, 240))
-            ).apply {
+            GradientDrawable(GradientDrawable.Orientation.TL_BR, colors).apply {
                 cornerRadius = radius
-                setStroke(strokeW, Color.argb(if (isPressed && prefs.softScatter) 150 else 65, 255, 255, 255))
+                setStroke(strokeW, Color.argb(rimAlpha, 255, 255, 255))
             }
         } else {
             val colors = when {
@@ -94,18 +100,17 @@ object SoftGlassStyle {
                     Color.argb(246, 191, 219, 254)
                 )
                 isFn -> intArrayOf(
-                    Color.argb((kAlpha * 0.92f).toInt().coerceAtMost(255), 229, 236, 248),
-                    Color.argb((kAlpha * 0.86f).toInt().coerceAtMost(255), 216, 226, 242)
+                    Color.argb((kAlpha * 0.90f).toInt().coerceAtMost(255), 229, 236, 248),
+                    Color.argb((kAlpha * 0.84f).toInt().coerceAtMost(255), 216, 226, 242)
                 )
                 else -> intArrayOf(
-                    Color.argb(kAlpha.coerceAtLeast(242), 255, 255, 255),
-                    Color.argb((kAlpha * 0.96f).toInt().coerceAtLeast(234), 250, 252, 255)
+                    Color.argb(kAlpha.coerceAtLeast(235), 255, 255, 255),
+                    Color.argb((kAlpha * 0.96f).toInt().coerceAtLeast(226), 249, 251, 255)
                 )
             }
             val strokeColor = if (isPressed && prefs.softScatter) {
                 Color.argb(185, 59, 130, 246)
             } else {
-                // Subtle cool border so pure white keys stay crisp & well-separated on bright light glass
                 Color.argb(34, 15, 23, 42)
             }
             GradientDrawable(GradientDrawable.Orientation.TL_BR, colors).apply {
@@ -119,7 +124,7 @@ object SoftGlassStyle {
         val isDark = prefs.isDarkActive(ctx)
         val radius = dp(ctx, 16f).toFloat()
         val colors = if (isDark) {
-            intArrayOf(Color.argb(250, 34, 42, 60), Color.argb(246, 22, 28, 42))
+            intArrayOf(Color.argb(252, 42, 50, 68), Color.argb(248, 28, 34, 48))
         } else {
             intArrayOf(Color.argb(254, 255, 255, 255), Color.argb(250, 244, 248, 255))
         }
@@ -127,7 +132,7 @@ object SoftGlassStyle {
             cornerRadius = radius
             setStroke(
                 dp(ctx, 1f).coerceAtLeast(1),
-                if (isDark) Color.argb(75, 255, 255, 255) else Color.argb(45, 15, 23, 42)
+                if (isDark) Color.argb(85, 255, 255, 255) else Color.argb(45, 15, 23, 42)
             )
         }
     }
@@ -138,13 +143,13 @@ object SoftGlassStyle {
         val strokeW = dp(ctx, 1.2f).coerceAtLeast(1)
         return if (isDark) {
             val colors = if (isPressed) {
-                intArrayOf(Color.argb(125, 59, 130, 246), Color.argb(85, 37, 99, 235))
+                intArrayOf(Color.argb(150, 59, 130, 246), Color.argb(105, 37, 99, 235))
             } else {
-                intArrayOf(Color.argb(82, 59, 130, 246), Color.argb(50, 37, 99, 235))
+                intArrayOf(Color.argb(190, 38, 52, 82), Color.argb(175, 28, 40, 66))
             }
             GradientDrawable(GradientDrawable.Orientation.TL_BR, colors).apply {
                 cornerRadius = radius
-                setStroke(strokeW, Color.argb(190, 96, 165, 250))
+                setStroke(strokeW, Color.argb(185, 96, 165, 250))
             }
         } else {
             val colors = if (isPressed) {
@@ -160,7 +165,7 @@ object SoftGlassStyle {
     }
 
     fun textColor(ctx: Context, prefs: Prefs): Int =
-        if (prefs.isDarkActive(ctx)) Color.parseColor("#F8FAFC") else Color.parseColor("#0B1220")
+        if (prefs.isDarkActive(ctx)) Color.parseColor("#F1F5F9") else Color.parseColor("#0B1220")
 
     fun subTextColor(ctx: Context, prefs: Prefs): Int =
         if (prefs.isDarkActive(ctx)) Color.parseColor("#94A3B8") else Color.parseColor("#475569")

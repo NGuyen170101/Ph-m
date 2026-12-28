@@ -9,17 +9,17 @@ class Prefs(context: Context) {
         context.getSharedPreferences("vni_glass_prefs", Context.MODE_PRIVATE)
 
     var blurRadius: Int
-        get() = sp.getInt("blur_radius", 38)
+        get() = sp.getInt("blur_radius", 36)
         set(v) = sp.edit().putInt("blur_radius", v.coerceIn(0, 80)).apply()
 
-    // Balanced 62% frost scrim so live blur clearly shines through while keys stay crisp & readable
+    // Backdrop scrim opacity (72% gives a calm distraction-blocking cushion while showing smooth blur)
     var glassOpacity: Int
-        get() = sp.getInt("glass_opacity", 62)
-        set(v) = sp.edit().putInt("glass_opacity", v.coerceIn(30, 92)).apply()
+        get() = sp.getInt("glass_opacity", 72)
+        set(v) = sp.edit().putInt("glass_opacity", v.coerceIn(30, 95)).apply()
 
     var keyOpacity: Int
-        get() = sp.getInt("key_opacity", 92)
-        set(v) = sp.edit().putInt("key_opacity", v.coerceIn(60, 100)).apply()
+        get() = sp.getInt("key_opacity", 88)
+        set(v) = sp.edit().putInt("key_opacity", v.coerceIn(55, 100)).apply()
 
     var keySizePct: Int
         get() = sp.getInt("key_size_pct", 100)
@@ -29,14 +29,14 @@ class Prefs(context: Context) {
         get() = sp.getInt("bottom_chin_dp", 46)
         set(v) = sp.edit().putInt("bottom_chin_dp", v.coerceIn(0, 80)).apply()
 
-    // 0 = Auto (follows system Light/Dark), 1 = Light Soft Glass, 2 = Dark Soft Glass
-    var themeMode: Int
-        get() = sp.getInt("theme_mode", 0)
-        set(v) = sp.edit().putInt("theme_mode", v.coerceIn(0, 2)).apply()
+    // 0 = Auto (system Light/Dark), 1 = Smoked Dark Cushion, 2 = Midnight Navy Cushion, 3 = Frost Light
+    var scrimPreset: Int
+        get() = sp.getInt("scrim_preset", 0)
+        set(v) = sp.edit().putInt("scrim_preset", v.coerceIn(0, 3)).apply()
 
-    fun isDarkActive(context: Context): Boolean = when (themeMode) {
-        1 -> false
-        2 -> true
+    fun isDarkActive(context: Context): Boolean = when (scrimPreset) {
+        1, 2 -> true
+        3 -> false
         else -> (context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
             Configuration.UI_MODE_NIGHT_YES
     }
@@ -73,17 +73,17 @@ class Prefs(context: Context) {
         get() = sp.getBoolean("haptic_enabled", true)
         set(v) = sp.edit().putBoolean("haptic_enabled", v).apply()
 
-    // false = native system KEYBOARD_TAP haptic (reliable on HyperOS 4); true = custom ms/amplitude motor
-    var hapticCustomMotor: Boolean
-        get() = sp.getBoolean("haptic_custom_motor", false)
-        set(v) = sp.edit().putBoolean("haptic_custom_motor", v).apply()
+    // true = independent motor vibration via USAGE_MEDIA (works even when system Touch Feedback is OFF)
+    var hapticBypassSystem: Boolean
+        get() = sp.getBoolean("haptic_bypass_system", true)
+        set(v) = sp.edit().putBoolean("haptic_bypass_system", v).apply()
 
     var hapticDurationMs: Int
-        get() = sp.getInt("haptic_duration_ms", 20) // 5..60ms
+        get() = sp.getInt("haptic_duration_ms", 16) // 5..60ms crisp tick
         set(v) = sp.edit().putInt("haptic_duration_ms", v.coerceIn(5, 60)).apply()
 
     var hapticStrength: Int
-        get() = sp.getInt("haptic_strength", 200) // 1..255 amplitude
+        get() = sp.getInt("haptic_strength", 185) // 1..255 amplitude
         set(v) = sp.edit().putInt("haptic_strength", v.coerceIn(1, 255)).apply()
 
     var enterAlwaysNewline: Boolean

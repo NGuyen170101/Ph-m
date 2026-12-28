@@ -33,8 +33,14 @@ object HapticHelper {
     fun tap(view: View?, context: Context, prefs: Prefs, force: Boolean = false) {
         if (!force && !prefs.hapticEnabled) return
 
-        // Mode 0 (default): Native WindowManager/IME haptic (matches Gboard/Laban Key on HyperOS & Android 13-15)
-        if (!prefs.hapticCustomMotor && view != null) {
+        // Bypass mode (default ON): uses USAGE_MEDIA so keyboard still vibrates even when
+        // system "Touch / Haptic feedback" is turned OFF in phone settings.
+        if (prefs.hapticBypassSystem) {
+            if (vibrateMotor(context, prefs, bypassTouchSetting = true)) return
+        }
+
+        // Native system haptic path
+        if (view != null) {
             view.isHapticFeedbackEnabled = true
             val handled = view.performHapticFeedback(
                 HapticFeedbackConstants.KEYBOARD_TAP,
@@ -43,18 +49,10 @@ object HapticHelper {
             if (handled) return
         }
 
-        // Custom motor mode or fallback when system haptic returns false
-        val vibrated = vibrateMotor(context, prefs)
-        if (!vibrated && view != null) {
-            view.isHapticFeedbackEnabled = true
-            view.performHapticFeedback(
-                HapticFeedbackConstants.KEYBOARD_TAP,
-                HapticFeedbackConstants.FLAG_IGNORE_VIEW_SETTING
-            )
-        }
+        vibrateMotor(context, prefs, bypassTouchSetting = false)
     }
 
-    fun vibrateMotor(context: Context, prefs: Prefs): Boolean {
+    fun vibrateMotor(context: Context, prefs: Prefs, bypassTouchSetting: Boolean = true): Boolean {
         val dur = prefs.hapticDurationMs.toLong().coerceIn(5L, 60L)
         val rawAmp = prefs.hapticStrength.coerceIn(1, 255)
         return try {
@@ -69,15 +67,23 @@ object HapticHelper {
 
             when {
                 Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU -> {
+                    val usage = if (bypassTouchSetting) {
+                        VibrationAttributes.USAGE_MEDIA
+                    } else {
+                        VibrationAttributes.USAGE_TOUCH
+                    }
                     val attrs = VibrationAttributes.Builder()
-                        .setUsage(VibrationAttributes.USAGE_TOUCH)
+                        .setUsage(usage)
                         .build()
                     vibrator.vibrate(VibrationEffect.createOneShot(dur, amp), attrs)
                     true
                 }
                 Build.VERSION.SDK_INT >= Build.VERSION_CODES.O -> {
                     val audioAttrs = AudioAttributes.Builder()
-                        .setUsage(AudioAttributes.USAGE_ASSISTANCE_SONIFICATION)
+                        .setUsage(
+                            if (bypassTouchSetting) AudioAttributes.USAGE_MEDIA
+                            else AudioAttributes.USAGE_ASSISTANCE_SONIFICATION
+                        )
                         .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
                         .build()
                     @Suppress("DEPRECATION")
