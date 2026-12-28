@@ -11,6 +11,11 @@ import android.inputmethodservice.InputMethodService
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
+import android.os.VibrationEffect
+import android.os.Vibrator
+import android.os.VibratorManager
+import android.text.InputType
+import android.widget.HorizontalScrollView
 import android.util.TypedValue
 import android.view.Gravity
 import android.view.HapticFeedbackConstants
@@ -28,6 +33,7 @@ import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import android.widget.LinearLayout
 import android.widget.PopupWindow
+import android.widget.ScrollView
 import android.widget.TextView
 import kotlin.math.abs
 import kotlin.math.hypot
@@ -57,6 +63,13 @@ class VniGlassImeService : InputMethodService() {
     private val toolbarIconViews = mutableListOf<ImageView>()
     private var micPillView: FrameLayout? = null
     private var navBottomInsetPx: Int = 0
+    private var cachedVibrator: Vibrator? = null
+    private var activePendingCommit: (() -> Unit)? = null
+    private val letterKeyViews = mutableListOf<Pair<String, TextView>>()
+    private var shiftIconView: ImageView? = null
+    private var sugDebounceRunnable: Runnable? = null
+    private var cachedNormalKeyBg: android.graphics.drawable.Drawable? = null
+    private var cachedPressedKeyBg: android.graphics.drawable.Drawable? = null
 
     private var previewPopup: PopupWindow? = null
     private var previewTextView: TextView? = null
@@ -69,8 +82,8 @@ class VniGlassImeService : InputMethodService() {
     private enum class LayoutMode { ALPHA, SYM1, SYM2 }
 
     private val vniNumHints = mapOf(
-        "1" to "á", "2" to "à", "3" to "ả", "4" to "ã", "5" to "ạ",
-        "6" to "â", "7" to "ơ", "8" to "ă", "9" to "đ", "0" to "×"
+        "1" to "´", "2" to "`", "3" to "?", "4" to "~", "5" to "•",
+        "6" to "^", "7" to "'", "8" to "˘", "9" to "đ", "0" to ""
     )
 
     private val alphaRows = listOf(
@@ -125,6 +138,15 @@ class VniGlassImeService : InputMethodService() {
     override fun onCreate() {
         super.onCreate()
         prefs = Prefs(this)
+        cachedVibrator = try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                (getSystemService(Context.VIBRATOR_MANAGER_SERVICE) as VibratorManager).defaultVibrator
+            } else {
+                @Suppress("DEPRECATION")
+                getSystemService(Context.VIBRATOR_SERVICE) as Vibrator
+            }
+        } catch (_: Throwable) { null }
+        LiveEmojiManager.syncIfNeeded(this, prefs)
     }
 
     override fun onCreateInputView(): View {
@@ -283,6 +305,7 @@ class VniGlassImeService : InputMethodService() {
                 layoutParams = LinearLayout.LayoutParams(0, SoftGlassStyle.dp(context, 38f), 1f)
                 setOnClickListener {
                     performHaptic(this)
+                    animateLiveIcon(this, rotate = (resId == R.drawable.ic_tb_settings))
                     onClick()
                 }
             }
@@ -322,20 +345,26 @@ class VniGlassImeService : InputMethodService() {
             visibility = View.GONE
             layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
         }
-        val backBtn = TextView(this).apply {
-            text = "›"
-            gravity = Gravity.CENTER
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 18f)
-            setTextColor(SoftGlassStyle.textColor(prefs))
+        val backBtn = FrameLayout(this).apply {
             layoutParams = LinearLayout.LayoutParams(
-                SoftGlassStyle.dp(context, 28f),
-                SoftGlassStyle.dp(context, 34f)
+                SoftGlassStyle.dp(context, 38f),
+                SoftGlassStyle.dp(context, 38f)
             )
             setOnClickListener {
+                performHaptic(this)
+                animateLiveIcon(this)
                 toolbarIconsRow.visibility = View.VISIBLE
                 suggestionWrap.visibility = View.GONE
             }
         }
+        val menuIv = ImageView(this).apply {
+            setImageResource(R.drawable.ic_tb_menu)
+            imageTintList = tint
+            val s = SoftGlassStyle.dp(context, 21f)
+            layoutParams = FrameLayout.LayoutParams(s, s, Gravity.CENTER)
+        }
+        toolbarIconViews.add(menuIv)
+        backBtn.addView(menuIv)
         suggestionStrip = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
@@ -378,29 +407,74 @@ class VniGlassImeService : InputMethodService() {
         subPanelContainer.visibility = View.VISIBLE
         when (activeSubPanel) {
             "emoji" -> {
-                val emojis = listOf(
-                    "😀", "😂", "🥰", "😎", "🤔", "👍", "🙏", "🔥",
-                    "❤️", "✨", "🎉", "👌", "😅", "😭", "🤩", "💯"
-                )
+                LiveEmojiManager.syncIfNeeded(this, prefs)
+                val groups = LiveEmojiManager.getGroups(this)
+                val recent = prefs.getRecentEmojis()
+                val allTabs = buildList {
+                    if (recent.isNotEmpty()) add(LiveEmojiManager.EmojiGroup("🕒", "Gần đây", recent))
+                    addAll(groups)
+                }
+                var selectedTab = 0
+
+                val tabScroll = HorizontalScrollView(this).apply { isHorizontalScrollBarEnabled = false }
+                val tabRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+                tabScroll.addView(tabRow)
+                subPanelContainer.addView(tabScroll)
+
+                val gridScroll = ScrollView(this).apply {
+                    layoutParams = LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT,
+                        SoftGlassStyle.dp(context, 165f)
+                    )
+                }
                 val grid = GridLayout(this).apply { columnCount = 8 }
-                emojis.forEach { em ->
-                    val tv = TextView(this).apply {
-                        text = em
-                        gravity = Gravity.CENTER
-                        setTextSize(TypedValue.COMPLEX_UNIT_SP, 20f)
-                        setPadding(0, SoftGlassStyle.dp(context, 6f), 0, SoftGlassStyle.dp(context, 6f))
-                        layoutParams = GridLayout.LayoutParams().apply {
-                            width = 0
-                            columnSpec = GridLayout.spec(GridLayout.UNDEFINED, 1f)
+                gridScroll.addView(grid)
+                subPanelContainer.addView(gridScroll)
+
+                fun renderEmojiGroup(tabIdx: Int) {
+                    selectedTab = tabIdx
+                    grid.removeAllViews()
+                    val list = allTabs.getOrNull(tabIdx)?.emojis.orEmpty()
+                    list.forEach { em ->
+                        val tv = TextView(this).apply {
+                            text = em
+                            gravity = Gravity.CENTER
+                            setTextSize(TypedValue.COMPLEX_UNIT_SP, 21f)
+                            setPadding(0, SoftGlassStyle.dp(context, 6f), 0, SoftGlassStyle.dp(context, 6f))
+                            layoutParams = GridLayout.LayoutParams().apply {
+                                width = 0
+                                columnSpec = GridLayout.spec(GridLayout.UNDEFINED, 1f)
+                            }
+                            setOnClickListener {
+                                performHaptic(this)
+                                prefs.recordRecentEmoji(em)
+                                currentInputConnection?.commitText(em, 1)
+                            }
                         }
+                        grid.addView(tv)
+                    }
+                    for (i in 0 until tabRow.childCount) {
+                        val child = tabRow.getChildAt(i)
+                        child.alpha = if (i == selectedTab) 1f else 0.5f
+                    }
+                }
+
+                allTabs.forEachIndexed { idx, grp ->
+                    val tb = TextView(this).apply {
+                        text = grp.icon
+                        gravity = Gravity.CENTER
+                        setTextSize(TypedValue.COMPLEX_UNIT_SP, 17f)
+                        val pH = SoftGlassStyle.dp(context, 10f)
+                        val pV = SoftGlassStyle.dp(context, 4f)
+                        setPadding(pH, pV, pH, pV)
                         setOnClickListener {
                             performHaptic(this)
-                            currentInputConnection?.commitText(em, 1)
+                            renderEmojiGroup(idx)
                         }
                     }
-                    grid.addView(tv)
+                    tabRow.addView(tb)
                 }
-                subPanelContainer.addView(grid)
+                renderEmojiGroup(0)
             }
             "clip" -> {
                 val cm = getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
@@ -579,7 +653,23 @@ class VniGlassImeService : InputMethodService() {
     // ---------------------------------------------------------
     // Keyboard Rows + Soft Glass Keys + Preview + Long-Press
     // ---------------------------------------------------------
+    private fun refreshKeyCaseInPlace() {
+        val isUpper = layoutMode == LayoutMode.ALPHA && shiftState > 0
+        letterKeyViews.forEach { (raw, tv) ->
+            tv.text = if (isUpper) raw.uppercase() else raw
+        }
+        shiftIconView?.apply {
+            setImageResource(if (shiftState > 0) R.drawable.ic_key_shift_on else R.drawable.ic_key_shift)
+            imageTintList = ColorStateList.valueOf(
+                if (shiftState == 2) Color.parseColor("#2563EB") else SoftGlassStyle.textColor(prefs)
+            )
+        }
+    }
+
     private fun rebuildKeyboardRows() {
+        letterKeyViews.clear()
+        cachedNormalKeyBg = SoftGlassStyle.keyDrawable(this, prefs, isPressed = false)
+        cachedPressedKeyBg = SoftGlassStyle.keyDrawable(this, prefs, isPressed = true)
         keyboardRowsContainer.removeAllViews()
         val scale = prefs.keySizePct / 100f
         val keyH = SoftGlassStyle.dp(this, 48f * scale)
@@ -628,21 +718,16 @@ class VniGlassImeService : InputMethodService() {
             keyboardRowsContainer.addView(row)
         }
 
-        // Bottom Row: ?123 | VI/EN | , | Space (hold+slide cursor) | . | Enter
+        // Bottom Row (Exact Laban Key 6517.jpg layout): ?123 | Globe+, | Spacebar | . | Live Action Enter
         val bottom = makeRow(0)
-        bottom.addView(buildFnKey(if (layoutMode == LayoutMode.ALPHA) "?123" else "ABC", 1.35f, keyH, gap) {
+        bottom.addView(buildFlatFnKey(if (layoutMode == LayoutMode.ALPHA) "?123" else "ABC", 1.35f, keyH, gap) {
             layoutMode = if (layoutMode == LayoutMode.ALPHA) LayoutMode.SYM1 else LayoutMode.ALPHA
             rebuildKeyboardRows()
         })
-        bottom.addView(buildFnKey(if (isVietnamese) "VI" else "EN", 1.05f, keyH, gap) {
-            isVietnamese = !isVietnamese
-            rebuildKeyboardRows()
-            updateSuggestions()
-        })
-        bottom.addView(buildCharKey(",", ",", keyH, gap, weight = 0.85f))
+        bottom.addView(buildGlobeCommaKey(keyH, gap))
         bottom.addView(buildSpaceKey(keyH, gap))
-        bottom.addView(buildCharKey(".", ".", keyH, gap, weight = 0.85f))
-        bottom.addView(buildFnKey("↵", 1.5f, keyH, gap, isAccent = true) { sendEnterKey() })
+        bottom.addView(buildFlatCharKey(".", ".", keyH, gap, weight = 1.05f))
+        bottom.addView(buildLiveEnterKey(keyH, gap))
         keyboardRowsContainer.addView(bottom)
     }
 
@@ -681,6 +766,9 @@ class VniGlassImeService : InputMethodService() {
                 ViewGroup.LayoutParams.MATCH_PARENT
             )
         }
+        if (layoutMode == LayoutMode.ALPHA && rawKey.length == 1 && rawKey[0].isLetter()) {
+            letterKeyViews.add(rawKey to tv)
+        }
         box.addView(tv)
 
         if (microHint.isNotEmpty()) {
@@ -707,26 +795,47 @@ class VniGlassImeService : InputMethodService() {
         var passedDeadzone = false
         var lpRunnable: Runnable? = null
 
+        val isFlatKey = (rawKey == ".")
+        var myPendingFlush: (() -> Unit)? = null
+
         box.setOnTouchListener { v, ev ->
+            val currentChar = tv.text.toString()
             when (ev.actionMasked) {
                 MotionEvent.ACTION_DOWN -> {
+                    // Two-thumb fast rollover: immediately flush any previous pending key in exact order!
+                    activePendingCommit?.invoke()
+                    activePendingCommit = null
+
                     lpTriggered = false
                     committedOnDown = false
                     passedDeadzone = false
                     openRawX = ev.rawX
                     openRawY = ev.rawY
-                    v.background = SoftGlassStyle.keyDrawable(this, prefs, isPressed = true)
+                    if (!isFlatKey) {
+                        v.background = cachedPressedKeyBg?.constantState?.newDrawable()?.mutate()
+                            ?: SoftGlassStyle.keyDrawable(this, prefs, isPressed = true)
+                    }
                     performHaptic(v)
-                    showKeyPreview(v, display)
+                    showKeyPreview(v, currentChar)
 
                     if (!hasLongPress) {
                         committedOnDown = true
-                        commitTypedChar(display)
+                        commitTypedChar(currentChar)
                     } else {
+                        val capturedChar = currentChar
+                        myPendingFlush = {
+                            if (!committedOnDown && !lpTriggered) {
+                                lpRunnable?.let { mainHandler.removeCallbacks(it) }
+                                committedOnDown = true
+                                commitTypedChar(capturedChar)
+                            }
+                        }
+                        activePendingCommit = myPendingFlush
                         lpRunnable = Runnable {
+                            if (activePendingCommit === myPendingFlush) activePendingCommit = null
                             lpTriggered = true
                             hideKeyPreview()
-                            openLongPressGrid(v, rawKey, display != rawKey.lowercase())
+                            openLongPressGrid(v, rawKey, capturedChar != rawKey.lowercase())
                         }
                         mainHandler.postDelayed(lpRunnable!!, 250L)
                     }
@@ -748,7 +857,11 @@ class VniGlassImeService : InputMethodService() {
                 }
                 MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
                     lpRunnable?.let { mainHandler.removeCallbacks(it) }
-                    v.background = SoftGlassStyle.keyDrawable(this, prefs, isPressed = false)
+                    if (activePendingCommit === myPendingFlush) activePendingCommit = null
+                    if (!isFlatKey) {
+                        v.background = cachedNormalKeyBg?.constantState?.newDrawable()?.mutate()
+                            ?: SoftGlassStyle.keyDrawable(this, prefs, isPressed = false)
+                    }
                     hideKeyPreview()
                     if (lpTriggered) {
                         val chosen = lpCells.getOrNull(lpSelectedIdx)?.text?.toString()
@@ -757,12 +870,13 @@ class VniGlassImeService : InputMethodService() {
                             currentInputConnection?.commitText(chosen, 1)
                             if (shiftState == 1 && chosen.length == 1 && chosen[0].isUpperCase()) {
                                 shiftState = 0
-                                rebuildKeyboardRows()
+                                refreshKeyCaseInPlace()
                             }
-                            updateSuggestions()
+                            scheduleSuggestionsUpdate()
                         }
                     } else if (!committedOnDown && ev.actionMasked == MotionEvent.ACTION_UP) {
-                        commitTypedChar(display)
+                        committedOnDown = true
+                        commitTypedChar(currentChar)
                     }
                     true
                 }
@@ -772,19 +886,15 @@ class VniGlassImeService : InputMethodService() {
         return box
     }
 
-    private fun buildShiftKey(heightPx: Int, gapPx: Int): TextView {
+    private fun buildShiftKey(heightPx: Int, gapPx: Int): FrameLayout {
         val active = shiftState > 0
-        return TextView(this).apply {
-            text = if (shiftState == 2) "⇪" else "⇧"
-            gravity = Gravity.CENTER
-            setTextColor(if (active) Color.WHITE else SoftGlassStyle.textColor(prefs))
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 17f)
-            background = SoftGlassStyle.keyDrawable(context, prefs, isFn = !active, isAccent = active)
+        val box = FrameLayout(this).apply {
             layoutParams = LinearLayout.LayoutParams(0, heightPx, 1.45f).apply {
                 setMargins(gapPx / 2, 0, gapPx / 2, 0)
             }
             setOnClickListener {
                 performHaptic(this)
+                animateLiveIcon(this)
                 val now = System.currentTimeMillis()
                 shiftState = if (now - lastShiftTap < 320L) {
                     if (shiftState == 2) 0 else 2
@@ -792,21 +902,34 @@ class VniGlassImeService : InputMethodService() {
                     if (shiftState == 0) 1 else 0
                 }
                 lastShiftTap = now
-                rebuildKeyboardRows()
+                refreshKeyCaseInPlace()
             }
         }
+        val iv = ImageView(this).apply {
+            setImageResource(if (active) R.drawable.ic_key_shift_on else R.drawable.ic_key_shift)
+            imageTintList = ColorStateList.valueOf(
+                if (shiftState == 2) Color.parseColor("#2563EB") else SoftGlassStyle.textColor(prefs)
+            )
+            val s = SoftGlassStyle.dp(context, 23f)
+            layoutParams = FrameLayout.LayoutParams(s, s, Gravity.CENTER)
+        }
+        shiftIconView = iv
+        box.addView(iv)
+        return box
     }
 
-    private fun buildBackspaceKey(heightPx: Int, gapPx: Int): TextView {
-        return TextView(this).apply {
-            text = "⌫"
-            gravity = Gravity.CENTER
-            setTextColor(SoftGlassStyle.textColor(prefs))
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 17f)
-            background = SoftGlassStyle.keyDrawable(context, prefs, isFn = true)
+    private fun buildBackspaceKey(heightPx: Int, gapPx: Int): FrameLayout {
+        return FrameLayout(this).apply {
             layoutParams = LinearLayout.LayoutParams(0, heightPx, 1.45f).apply {
                 setMargins(gapPx / 2, 0, gapPx / 2, 0)
             }
+            val iv = ImageView(context).apply {
+                setImageResource(R.drawable.ic_key_backspace)
+                imageTintList = ColorStateList.valueOf(SoftGlassStyle.textColor(prefs))
+                val s = SoftGlassStyle.dp(context, 24f)
+                layoutParams = FrameLayout.LayoutParams(s, s, Gravity.CENTER)
+            }
+            addView(iv)
 
             var startX = 0f
             var swiped = false
@@ -819,12 +942,14 @@ class VniGlassImeService : InputMethodService() {
                 holdRunnable?.let { mainHandler.removeCallbacks(it) }
                 repeatRunnable?.let { mainHandler.removeCallbacks(it) }
                 repeating = false
-                background = SoftGlassStyle.keyDrawable(context, prefs, isFn = true, isPressed = false)
+                background = null
             }
 
             setOnTouchListener { v, ev ->
                 when (ev.actionMasked) {
                     MotionEvent.ACTION_DOWN -> {
+                        activePendingCommit?.invoke()
+                        activePendingCommit = null
                         startX = ev.rawX
                         swiped = false
                         repeating = false
@@ -874,14 +999,14 @@ class VniGlassImeService : InputMethodService() {
     }
 
     private fun buildSpaceKey(heightPx: Int, gapPx: Int): TextView {
-        val label = if (isVietnamese) "Tiếng Việt · VNI" else "English"
+        val label = if (isVietnamese) "VNI Glass" else "English"
         return TextView(this).apply {
             text = label
             gravity = Gravity.CENTER
             setTextColor(SoftGlassStyle.textColor(prefs))
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f)
-            background = SoftGlassStyle.keyDrawable(context, prefs)
-            layoutParams = LinearLayout.LayoutParams(0, heightPx, 4.1f).apply {
+            background = SoftGlassStyle.spacebarDrawable(context, prefs)
+            layoutParams = LinearLayout.LayoutParams(0, heightPx, 4.4f).apply {
                 setMargins(gapPx / 2, 0, gapPx / 2, 0)
             }
 
@@ -895,17 +1020,19 @@ class VniGlassImeService : InputMethodService() {
                 holdRunnable?.let { mainHandler.removeCallbacks(it) }
                 trackpad = false
                 text = label
-                v.background = SoftGlassStyle.keyDrawable(context, prefs, isPressed = false)
+                v.background = SoftGlassStyle.spacebarDrawable(context, prefs, isPressed = false)
             }
 
             setOnTouchListener { v, ev ->
                 when (ev.actionMasked) {
                     MotionEvent.ACTION_DOWN -> {
+                        activePendingCommit?.invoke()
+                        activePendingCommit = null
                         startX = ev.rawX
                         accumX = 0f
                         moved = false
                         trackpad = false
-                        v.background = SoftGlassStyle.keyDrawable(context, prefs, isPressed = true)
+                        v.background = SoftGlassStyle.spacebarDrawable(context, prefs, isPressed = true)
                         holdRunnable = Runnable {
                             trackpad = true
                             text = "◄  Di chuyển con trỏ  ►"
@@ -943,6 +1070,133 @@ class VniGlassImeService : InputMethodService() {
                 }
             }
         }
+    }
+
+    private fun animateLiveIcon(v: View, rotate: Boolean = false) {
+        v.animate().cancel()
+        v.scaleX = 0.86f
+        v.scaleY = 0.86f
+        val anim = v.animate().scaleX(1f).scaleY(1f).setDuration(160L)
+        if (rotate) anim.rotationBy(45f)
+        anim.start()
+    }
+
+    private fun buildFlatFnKey(
+        label: String,
+        weight: Float,
+        heightPx: Int,
+        gapPx: Int,
+        onClick: () -> Unit
+    ): TextView = TextView(this).apply {
+        text = label
+        gravity = Gravity.CENTER
+        setTextColor(SoftGlassStyle.textColor(prefs))
+        setTextSize(TypedValue.COMPLEX_UNIT_SP, 15.5f)
+        layoutParams = LinearLayout.LayoutParams(0, heightPx, weight).apply {
+            setMargins(gapPx / 2, 0, gapPx / 2, 0)
+        }
+        setOnClickListener {
+            performHaptic(this)
+            animateLiveIcon(this)
+            onClick()
+        }
+    }
+
+    private fun buildFlatCharKey(
+        rawKey: String,
+        display: String,
+        heightPx: Int,
+        gapPx: Int,
+        weight: Float
+    ): FrameLayout = buildCharKey(rawKey, display, heightPx, gapPx, weight = weight).apply {
+        background = null
+    }
+
+    private fun buildGlobeCommaKey(heightPx: Int, gapPx: Int): LinearLayout {
+        val box = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER
+            layoutParams = LinearLayout.LayoutParams(0, heightPx, 1.05f).apply {
+                setMargins(gapPx / 2, 0, gapPx / 2, 0)
+            }
+        }
+        val globeIv = ImageView(this).apply {
+            setImageResource(R.drawable.ic_key_globe)
+            imageTintList = ColorStateList.valueOf(SoftGlassStyle.textColor(prefs))
+            val s = SoftGlassStyle.dp(context, 16f)
+            layoutParams = LinearLayout.LayoutParams(s, s)
+        }
+        val commaTv = TextView(this).apply {
+            text = ","
+            gravity = Gravity.CENTER
+            setTextColor(SoftGlassStyle.textColor(prefs))
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
+            setTypeface(null, Typeface.BOLD)
+            includeFontPadding = false
+        }
+        box.addView(globeIv)
+        box.addView(commaTv)
+
+        var longPressed = false
+        var lpRun: Runnable? = null
+        box.setOnTouchListener { v, ev ->
+            when (ev.actionMasked) {
+                MotionEvent.ACTION_DOWN -> {
+                    longPressed = false
+                    performHaptic(v)
+                    animateLiveIcon(v)
+                    lpRun = Runnable {
+                        longPressed = true
+                        isVietnamese = !isVietnamese
+                        rebuildKeyboardRows()
+                        updateSuggestions()
+                    }
+                    mainHandler.postDelayed(lpRun!!, 280L)
+                    true
+                }
+                MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                    lpRun?.let { mainHandler.removeCallbacks(it) }
+                    if (!longPressed && ev.actionMasked == MotionEvent.ACTION_UP) {
+                        commitTypedChar(",")
+                    }
+                    true
+                }
+                else -> false
+            }
+        }
+        return box
+    }
+
+    private fun buildLiveEnterKey(heightPx: Int, gapPx: Int): FrameLayout {
+        val actionId = currentInputEditorInfo?.imeOptions?.and(EditorInfo.IME_MASK_ACTION) ?: EditorInfo.IME_ACTION_NONE
+        val iconRes = if (prefs.enterAlwaysNewline) {
+            R.drawable.ic_key_enter
+        } else {
+            when (actionId) {
+                EditorInfo.IME_ACTION_SEARCH -> R.drawable.ic_key_search
+                EditorInfo.IME_ACTION_SEND -> R.drawable.ic_key_send
+                EditorInfo.IME_ACTION_DONE -> R.drawable.ic_key_done
+                else -> R.drawable.ic_key_enter
+            }
+        }
+        val box = FrameLayout(this).apply {
+            layoutParams = LinearLayout.LayoutParams(0, heightPx, 1.45f).apply {
+                setMargins(gapPx / 2, 0, gapPx / 2, 0)
+            }
+            setOnClickListener {
+                performHaptic(this)
+                animateLiveIcon(this)
+                sendEnterKey()
+            }
+        }
+        val iv = ImageView(this).apply {
+            setImageResource(iconRes)
+            imageTintList = ColorStateList.valueOf(Color.parseColor("#3B82F6"))
+            val s = SoftGlassStyle.dp(context, 25f)
+            layoutParams = FrameLayout.LayoutParams(s, s, Gravity.CENTER)
+        }
+        box.addView(iv)
+        return box
     }
 
     private fun buildFnKey(
@@ -997,8 +1251,13 @@ class VniGlassImeService : InputMethodService() {
         anchor.getLocationInWindow(loc)
         val x = loc[0] + (anchor.width - previewPopup!!.width) / 2
         val y = loc[1] - previewPopup!!.height - SoftGlassStyle.dp(this, 6f)
-        previewPopup?.dismiss()
-        previewPopup?.showAtLocation(rootDock, Gravity.NO_GRAVITY, x, y.coerceAtLeast(0))
+        val pop = previewPopup ?: return
+        val safeY = y.coerceAtLeast(0)
+        if (pop.isShowing) {
+            pop.update(x, safeY, -1, -1)
+        } else {
+            pop.showAtLocation(rootDock, Gravity.NO_GRAVITY, x, safeY)
+        }
     }
 
     private fun hideKeyPreview() {
@@ -1149,33 +1408,48 @@ class VniGlassImeService : InputMethodService() {
         return match?.groupValues?.getOrNull(1).orEmpty()
     }
 
+    private fun scheduleSuggestionsUpdate() {
+        sugDebounceRunnable?.let { mainHandler.removeCallbacks(it) }
+        sugDebounceRunnable = Runnable { updateSuggestions() }
+        mainHandler.postDelayed(sugDebounceRunnable!!, 45L)
+    }
+
     private fun commitTypedChar(raw: String) {
         val ic = currentInputConnection ?: return
         val word = getCurrentWordBeforeCursor()
 
-        if (raw.length == 1 && raw[0] in " .,!?;:" && isVietnamese && prefs.macrosEnabled && word.isNotEmpty()) {
-            val expanded = VniEngine.expandMacro(word)
-            if (expanded != null) {
-                ic.deleteSurroundingText(word.length, 0)
-                ic.commitText(expanded + raw, 1)
-                updateSuggestions()
-                return
+        ic.beginBatchEdit()
+        try {
+            if (raw.length == 1 && raw[0] in " .,!?;:" && isVietnamese && prefs.macrosEnabled && word.isNotEmpty()) {
+                val expanded = VniEngine.expandMacro(word)
+                if (expanded != null) {
+                    ic.deleteSurroundingText(word.length, 0)
+                    ic.commitText(expanded + raw, 1)
+                    return
+                }
             }
-        }
 
-        if (isVietnamese && raw.length == 1 && (raw[0].isLetter() || raw[0].isDigit())) {
-            val transformed = VniEngine.processKey(word, raw[0], prefs.modernTone, prefs.freeTone)
-            if (word.isNotEmpty()) ic.deleteSurroundingText(word.length, 0)
-            ic.commitText(transformed, 1)
-        } else {
-            ic.commitText(raw, 1)
+            if (isVietnamese && raw.length == 1 && (raw[0].isLetter() || raw[0].isDigit())) {
+                val transformed = VniEngine.processKey(word, raw[0], prefs.modernTone, prefs.freeTone)
+                if (transformed.startsWith(word) && transformed.length == word.length + 1) {
+                    // Fast path: plain append without deleting previous characters!
+                    ic.commitText(transformed.substring(word.length), 1)
+                } else {
+                    if (word.isNotEmpty()) ic.deleteSurroundingText(word.length, 0)
+                    ic.commitText(transformed, 1)
+                }
+            } else {
+                ic.commitText(raw, 1)
+            }
+        } finally {
+            ic.endBatchEdit()
         }
 
         if (shiftState == 1 && raw.length == 1 && raw[0].isLetter()) {
             shiftState = 0
-            rebuildKeyboardRows()
+            refreshKeyCaseInPlace()
         }
-        updateSuggestions()
+        scheduleSuggestionsUpdate()
     }
 
     private fun deleteLastWord() {
@@ -1189,13 +1463,23 @@ class VniGlassImeService : InputMethodService() {
 
     private fun sendEnterKey() {
         val ic = currentInputConnection ?: return
-        val actionId = currentInputEditorInfo?.imeOptions?.and(EditorInfo.IME_MASK_ACTION) ?: EditorInfo.IME_ACTION_NONE
+        val info = currentInputEditorInfo
+        val isMultiLine = ((info?.inputType ?: 0) and InputType.TYPE_TEXT_FLAG_MULTI_LINE) != 0
+        val noEnterAction = ((info?.imeOptions ?: 0) and EditorInfo.IME_FLAG_NO_ENTER_ACTION) != 0
+        val actionId = info?.imeOptions?.and(EditorInfo.IME_MASK_ACTION) ?: EditorInfo.IME_ACTION_NONE
+
+        if (prefs.enterAlwaysNewline || isMultiLine || noEnterAction) {
+            ic.commitText("\n", 1)
+            updateSuggestions()
+            return
+        }
+
         if (actionId != EditorInfo.IME_ACTION_NONE && actionId != EditorInfo.IME_ACTION_UNSPECIFIED) {
             ic.performEditorAction(actionId)
         } else {
-            ic.sendKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_ENTER))
-            ic.sendKeyEvent(KeyEvent(KeyEvent.ACTION_UP, KeyEvent.KEYCODE_ENTER))
+            ic.commitText("\n", 1)
         }
+        updateSuggestions()
     }
 
     private fun updateSuggestions() {
@@ -1219,20 +1503,11 @@ class VniGlassImeService : InputMethodService() {
         toolbarIconsRow.visibility = View.GONE
         suggestionWrap.visibility = View.VISIBLE
 
-        items.forEach { sug ->
-            val chip = TextView(this).apply {
-                text = if (sug.isMacro) "⚡ ${sug.text}" else sug.text
+        items.forEachIndexed { idx, sug ->
+            val col = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
                 gravity = Gravity.CENTER
-                setTextColor(SoftGlassStyle.textColor(prefs))
-                setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
-                background = SoftGlassStyle.keyDrawable(context, prefs)
-                val hPad = SoftGlassStyle.dp(context, 10f)
-                val vPad = SoftGlassStyle.dp(context, 5f)
-                setPadding(hPad, vPad, hPad, vPad)
-                layoutParams = LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.WRAP_CONTENT,
-                    ViewGroup.LayoutParams.WRAP_CONTENT
-                ).apply { setMargins(0, 0, SoftGlassStyle.dp(context, 6f), 0) }
+                layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
                 setOnClickListener {
                     performHaptic(this)
                     val ic = currentInputConnection ?: return@setOnClickListener
@@ -1243,13 +1518,45 @@ class VniGlassImeService : InputMethodService() {
                     updateSuggestions()
                 }
             }
-            suggestionStrip.addView(chip)
+            val tv = TextView(this).apply {
+                text = if (sug.isMacro) "⚡ ${sug.text}" else sug.text
+                gravity = Gravity.CENTER
+                maxLines = 1
+                setTextColor(SoftGlassStyle.textColor(prefs))
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 15.5f)
+                if (idx == 0) setTypeface(null, Typeface.BOLD)
+            }
+            col.addView(tv)
+            if (idx == 1) {
+                col.addView(TextView(this).apply {
+                    text = "•••"
+                    gravity = Gravity.CENTER
+                    setTextColor(SoftGlassStyle.subTextColor(prefs))
+                    setTextSize(TypedValue.COMPLEX_UNIT_SP, 9f)
+                    includeFontPadding = false
+                })
+            }
+            suggestionStrip.addView(col)
         }
     }
 
     private fun performHaptic(v: View) {
-        if (prefs.hapticEnabled) {
-            v.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+        if (!prefs.hapticEnabled) return
+        try {
+            val vibrator = cachedVibrator
+            if (vibrator != null && vibrator.hasVibrator()) {
+                val dur = prefs.hapticDurationMs.toLong().coerceIn(5L, 45L)
+                val amp = prefs.hapticStrength.coerceIn(1, 255)
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                    vibrator.vibrate(VibrationEffect.createOneShot(dur, amp))
+                } else {
+                    @Suppress("DEPRECATION")
+                    vibrator.vibrate(dur)
+                }
+                return
+            }
+        } catch (_: Throwable) {
         }
+        v.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
     }
 }

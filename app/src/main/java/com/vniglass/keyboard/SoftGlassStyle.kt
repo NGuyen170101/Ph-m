@@ -118,6 +118,32 @@ object SoftGlassStyle {
         }
     }
 
+    fun spacebarDrawable(ctx: Context, prefs: Prefs, isPressed: Boolean = false): GradientDrawable {
+        val radius = dp(ctx, 11f).toFloat()
+        val strokeW = dp(ctx, 1.2f).coerceAtLeast(1)
+        return if (prefs.darkTheme) {
+            val colors = if (isPressed) {
+                intArrayOf(Color.argb(115, 59, 130, 246), Color.argb(75, 37, 99, 235))
+            } else {
+                intArrayOf(Color.argb(75, 59, 130, 246), Color.argb(45, 37, 99, 235))
+            }
+            GradientDrawable(GradientDrawable.Orientation.TL_BR, colors).apply {
+                cornerRadius = radius
+                setStroke(strokeW, Color.argb(180, 96, 165, 250))
+            }
+        } else {
+            val colors = if (isPressed) {
+                intArrayOf(Color.argb(225, 200, 222, 255), Color.argb(205, 180, 210, 252))
+            } else {
+                intArrayOf(Color.argb(205, 216, 232, 255), Color.argb(180, 202, 222, 252))
+            }
+            GradientDrawable(GradientDrawable.Orientation.TL_BR, colors).apply {
+                cornerRadius = radius
+                setStroke(strokeW, Color.parseColor("#4F8EF7"))
+            }
+        }
+    }
+
     fun textColor(prefs: Prefs): Int =
         if (prefs.darkTheme) Color.parseColor("#F8FAFC") else Color.parseColor("#0F172A")
 

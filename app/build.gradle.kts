@@ -3,6 +3,10 @@ plugins {
     id("org.jetbrains.kotlin.android")
 }
 
+val ciRunNumber = System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull()
+val computedVersionCode = if (ciRunNumber != null) 10 + ciRunNumber else 2
+val computedVersionName = if (ciRunNumber != null) "1.1.$ciRunNumber" else "1.1.0"
+
 android {
     namespace = "com.vniglass.keyboard"
     compileSdk = 35
@@ -11,8 +15,8 @@ android {
         applicationId = "com.vniglass.keyboard"
         minSdk = 26
         targetSdk = 35
-        versionCode = 1
-        versionName = "1.0.0"
+        versionCode = computedVersionCode
+        versionName = computedVersionName
     }
 
     buildTypes {

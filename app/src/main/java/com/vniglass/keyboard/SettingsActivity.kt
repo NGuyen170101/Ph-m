@@ -2,7 +2,11 @@ package com.vniglass.keyboard
 
 import android.content.Context
 import android.content.Intent
+import android.os.Build
 import android.os.Bundle
+import android.os.VibrationEffect
+import android.os.Vibrator
+import android.os.VibratorManager
 import android.provider.Settings
 import android.view.ViewGroup
 import android.view.inputmethod.InputMethodManager
@@ -13,6 +17,7 @@ import android.widget.ScrollView
 import android.widget.SeekBar
 import android.widget.Switch
 import android.widget.TextView
+import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 
 class SettingsActivity : AppCompatActivity() {
@@ -22,6 +27,12 @@ class SettingsActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         prefs = Prefs(this)
+
+        val versionName = try {
+            packageManager.getPackageInfo(packageName, 0).versionName ?: "1.1"
+        } catch (_: Throwable) {
+            "1.1"
+        }
 
         val scroll = ScrollView(this)
         val root = LinearLayout(this).apply {
@@ -50,7 +61,36 @@ class SettingsActivity : AppCompatActivity() {
             })
         }
 
-        fun addSlider(title: String, min: Int, max: Int, current: Int, unit: String, onChange: (Int) -> Unit) {
+        fun triggerTestHaptic() {
+            if (!prefs.hapticEnabled) return
+            try {
+                val vibrator = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                    (getSystemService(Context.VIBRATOR_MANAGER_SERVICE) as VibratorManager).defaultVibrator
+                } else {
+                    @Suppress("DEPRECATION")
+                    getSystemService(Context.VIBRATOR_SERVICE) as Vibrator
+                }
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                    vibrator.vibrate(
+                        VibrationEffect.createOneShot(
+                            prefs.hapticDurationMs.toLong(),
+                            prefs.hapticStrength
+                        )
+                    )
+                }
+            } catch (_: Throwable) {
+            }
+        }
+
+        fun addSlider(
+            title: String,
+            min: Int,
+            max: Int,
+            current: Int,
+            unit: String,
+            previewHaptic: Boolean = false,
+            onChange: (Int) -> Unit
+        ) {
             val tv = TextView(this).apply { text = "$title: $current$unit" }
             val sb = SeekBar(this).apply {
                 this.max = max - min
@@ -62,7 +102,9 @@ class SettingsActivity : AppCompatActivity() {
                         onChange(v)
                     }
                     override fun onStartTrackingTouch(s: SeekBar?) {}
-                    override fun onStopTrackingTouch(s: SeekBar?) {}
+                    override fun onStopTrackingTouch(s: SeekBar?) {
+                        if (previewHaptic) triggerTestHaptic()
+                    }
                 })
             }
             root.addView(tv)
@@ -78,7 +120,7 @@ class SettingsActivity : AppCompatActivity() {
             })
         }
 
-        addTitle("VNI Glass Keyboard (Soft Glass)")
+        addTitle("VNI Glass Keyboard v$versionName")
 
         addButton("1. Bật VNI Glass trong Cài đặt bàn phím") {
             startActivity(Intent(Settings.ACTION_INPUT_METHOD_SETTINGS))
@@ -87,9 +129,17 @@ class SettingsActivity : AppCompatActivity() {
             val imm = getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager
             imm.showInputMethodPicker()
         }
+        addButton("3. Cập nhật kho Emoji mới (Real-time)") {
+            Toast.makeText(this, "Đang tải danh sách Emoji mới nhất...", Toast.LENGTH_SHORT).show()
+            LiveEmojiManager.syncIfNeeded(this, prefs, force = true) { ok, count ->
+                val msg = if (ok) "Đã cập nhật $count Emoji tương thích!" else "Không kết nối được, đang dùng kho offline."
+                Toast.makeText(this, msg, Toast.LENGTH_SHORT).show()
+            }
+        }
 
         root.addView(EditText(this).apply {
-            hint = "Gõ thử VNI tại đây (vd: Tie6ng1 Vie6t5)..."
+            hint = "Gõ thử VNI & nhấn Enter xuống dòng tại đây..."
+            minLines = 2
             layoutParams = LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT
@@ -105,7 +155,12 @@ class SettingsActivity : AppCompatActivity() {
         addSlider("Kích cỡ nút bấm", 82, 122, prefs.keySizePct, "%") { prefs.keySizePct = it }
         addSlider("Độ nâng bàn phím (Đệm đáy)", 0, 72, prefs.bottomChinDp, "dp") { prefs.bottomChinDp = it }
         addSlider("Độ trễ trượt chọn đè phím", 40, 200, prefs.lpSlideDelayMs, "ms") { prefs.lpSlideDelayMs = it }
+        addSlider("Thời lượng rung phím", 5, 45, prefs.hapticDurationMs, "ms", previewHaptic = true) { prefs.hapticDurationMs = it }
+        addSlider("Cường độ rung xúc giác", 1, 255, prefs.hapticStrength, "", previewHaptic = true) { prefs.hapticStrength = it }
 
+        addToggle("Rung phản hồi xúc giác khi ấn", prefs.hapticEnabled) { prefs.hapticEnabled = it }
+        addToggle("Nút Enter luôn xuống dòng", prefs.enterAlwaysNewline) { prefs.enterAlwaysNewline = it }
+        addToggle("Tự động cập nhật kho Emoji mới (Real-time)", prefs.liveEmojiAutoSync) { prefs.liveEmojiAutoSync = it }
         addToggle("Tông kính Tối (Dark Soft Glass)", prefs.darkTheme) { prefs.darkTheme = it }
         addToggle("Hiệu ứng tán xạ Soft Glass (HyperOS 4)", prefs.softScatter) { prefs.softScatter = it }
         addToggle("Hiện hàng phím số cố định", prefs.numberRow) { prefs.numberRow = it }
@@ -113,7 +168,6 @@ class SettingsActivity : AppCompatActivity() {
         addToggle("Bỏ dấu tự do ở cuối từ", prefs.freeTone) { prefs.freeTone = it }
         addToggle("Tiên đoán ngôn ngữ Việt & Anh", prefs.predictionEnabled) { prefs.predictionEnabled = it }
         addToggle("Gõ tắt (ko, dc, vn, tphcm...)", prefs.macrosEnabled) { prefs.macrosEnabled = it }
-        addToggle("Rung nhẹ phản hồi phím", prefs.hapticEnabled) { prefs.hapticEnabled = it }
 
         setContentView(scroll)
     }

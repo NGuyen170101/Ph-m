@@ -8,7 +8,7 @@ class Prefs(context: Context) {
         context.getSharedPreferences("vni_glass_prefs", Context.MODE_PRIVATE)
 
     var blurRadius: Int
-        get() = sp.getInt("blur_radius", 28) // 28 = Subtle 120Hz iOS/HyperOS blur
+        get() = sp.getInt("blur_radius", 28)
         set(v) = sp.edit().putInt("blur_radius", v.coerceIn(0, 60)).apply()
 
     var glassOpacity: Int
@@ -22,6 +22,10 @@ class Prefs(context: Context) {
     var keySizePct: Int
         get() = sp.getInt("key_size_pct", 100)
         set(v) = sp.edit().putInt("key_size_pct", v.coerceIn(82, 122)).apply()
+
+    var bottomChinDp: Int
+        get() = sp.getInt("bottom_chin_dp", 46)
+        set(v) = sp.edit().putInt("bottom_chin_dp", v.coerceIn(0, 80)).apply()
 
     var darkTheme: Boolean
         get() = sp.getBoolean("dark_theme", false)
@@ -59,7 +63,36 @@ class Prefs(context: Context) {
         get() = sp.getBoolean("haptic_enabled", true)
         set(v) = sp.edit().putBoolean("haptic_enabled", v).apply()
 
-    var bottomChinDp: Int
-        get() = sp.getInt("bottom_chin_dp", 46) // Lifts keyboard cleanly above gesture bar like Laban Key
-        set(v) = sp.edit().putInt("bottom_chin_dp", v.coerceIn(0, 80)).apply()
+    var hapticDurationMs: Int
+        get() = sp.getInt("haptic_duration_ms", 14) // 5..45ms crisp tick
+        set(v) = sp.edit().putInt("haptic_duration_ms", v.coerceIn(5, 45)).apply()
+
+    var hapticStrength: Int
+        get() = sp.getInt("haptic_strength", 110) // 1..255 amplitude
+        set(v) = sp.edit().putInt("haptic_strength", v.coerceIn(1, 255)).apply()
+
+    var enterAlwaysNewline: Boolean
+        get() = sp.getBoolean("enter_always_newline", true)
+        set(v) = sp.edit().putBoolean("enter_always_newline", v).apply()
+
+    var liveEmojiAutoSync: Boolean
+        get() = sp.getBoolean("live_emoji_auto_sync", true)
+        set(v) = sp.edit().putBoolean("live_emoji_auto_sync", v).apply()
+
+    var lastEmojiSyncMs: Long
+        get() = sp.getLong("last_emoji_sync_ms", 0L)
+        set(v) = sp.edit().putLong("last_emoji_sync_ms", v).apply()
+
+    fun getRecentEmojis(): List<String> {
+        val raw = sp.getString("recent_emojis", "") ?: ""
+        return if (raw.isBlank()) emptyList() else raw.split("|").filter { it.isNotEmpty() }
+    }
+
+    fun recordRecentEmoji(emoji: String) {
+        val list = getRecentEmojis().toMutableList()
+        list.remove(emoji)
+        list.add(0, emoji)
+        val trimmed = list.take(24)
+        sp.edit().putString("recent_emojis", trimmed.joinToString("|")).apply()
+    }
 }
