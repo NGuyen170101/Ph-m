@@ -11,7 +11,7 @@ object SoftGlassStyle {
 
     fun dockBackground(ctx: Context, prefs: Prefs): GradientDrawable {
         val isDark = prefs.isDarkActive(ctx)
-        val alpha = (prefs.glassOpacity * 255 / 100).coerceIn(145, 250)
+        val alpha = (prefs.glassOpacity * 255 / 100).coerceIn(76, 238)
         val color = if (isDark) {
             Color.argb(alpha, 18, 23, 34)
         } else {

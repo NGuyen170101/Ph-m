@@ -6,6 +6,7 @@ import android.content.Intent
 import android.content.res.ColorStateList
 import android.content.res.Configuration
 import android.graphics.Color
+import android.graphics.PixelFormat
 import android.graphics.Rect
 import android.graphics.Typeface
 import android.graphics.drawable.ColorDrawable
@@ -197,6 +198,7 @@ class VniGlassImeService : InputMethodService() {
             )
             clipChildren = false
             clipToPadding = false
+            isHapticFeedbackEnabled = true
         }
 
         rootDock = LinearLayout(this).apply {
@@ -333,7 +335,9 @@ class VniGlassImeService : InputMethodService() {
         previewOverlay.background = SoftGlassStyle.popupDrawable(this, prefs)
 
         window?.window?.let { w ->
+            w.setFormat(PixelFormat.TRANSLUCENT)
             w.setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
+            w.clearFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND)
             w.navigationBarColor = Color.TRANSPARENT
             try {
                 WindowInsetsControllerCompat(w, w.decorView).isAppearanceLightNavigationBars = !isDark
@@ -344,9 +348,16 @@ class VniGlassImeService : InputMethodService() {
                 if (radius > 0) {
                     w.addFlags(WindowManager.LayoutParams.FLAG_BLUR_BEHIND)
                     w.setBackgroundBlurRadius(radius)
+                    w.attributes = w.attributes.apply {
+                        blurBehindRadius = radius
+                        dimAmount = 0f
+                    }
                 } else {
                     w.clearFlags(WindowManager.LayoutParams.FLAG_BLUR_BEHIND)
                     w.setBackgroundBlurRadius(0)
+                    w.attributes = w.attributes.apply {
+                        blurBehindRadius = 0
+                    }
                 }
             }
         }

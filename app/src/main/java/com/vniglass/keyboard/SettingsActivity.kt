@@ -158,16 +158,18 @@ class SettingsActivity : AppCompatActivity() {
             }
         })
 
-        addSlider("Bán kính Blur nền (Android 12+)", 0, 56, prefs.blurRadius, "px") { prefs.blurRadius = it }
-        addSlider("Độ sáng đục nền kính", 55, 98, prefs.glassOpacity, "%") { prefs.glassOpacity = it }
+        addSlider("Bán kính Blur nền (Android 12+)", 0, 80, prefs.blurRadius, "px") { prefs.blurRadius = it }
+        addSlider("Độ đục nền kính (giảm để rõ blur)", 30, 92, prefs.glassOpacity, "%") { prefs.glassOpacity = it }
         addSlider("Độ nổi phím bấm", 65, 100, prefs.keyOpacity, "%") { prefs.keyOpacity = it }
         addSlider("Kích cỡ nút bấm", 82, 122, prefs.keySizePct, "%") { prefs.keySizePct = it }
         addSlider("Độ nâng bàn phím (Đệm đáy)", 0, 72, prefs.bottomChinDp, "dp") { prefs.bottomChinDp = it }
         addSlider("Độ trễ trượt chọn đè phím", 40, 200, prefs.lpSlideDelayMs, "ms") { prefs.lpSlideDelayMs = it }
-        addSlider("Thời lượng rung phím", 5, 45, prefs.hapticDurationMs, "ms", previewHaptic = true) { prefs.hapticDurationMs = it }
+        addSlider("Thời lượng rung motor (tùy chỉnh)", 5, 60, prefs.hapticDurationMs, "ms", previewHaptic = true) { prefs.hapticDurationMs = it }
         addSlider("Cường độ rung xúc giác", 1, 255, prefs.hapticStrength, "", previewHaptic = true) { prefs.hapticStrength = it }
 
+        addButton("Kiểm tra rung ngay") { HapticHelper.tap(root, this, prefs, force = true) }
         addToggle("Rung phản hồi xúc giác khi ấn", prefs.hapticEnabled) { prefs.hapticEnabled = it }
+        addToggle("Dùng motor rung tùy chỉnh ms/cường độ (tắt = rung chuẩn hệ thống)", prefs.hapticCustomMotor) { prefs.hapticCustomMotor = it }
         addToggle("Nút Enter luôn xuống dòng", prefs.enterAlwaysNewline) { prefs.enterAlwaysNewline = it }
         addToggle("Tự động cập nhật kho Emoji mới (Real-time)", prefs.liveEmojiAutoSync) { prefs.liveEmojiAutoSync = it }
         addToggle("Hiệu ứng tán xạ Soft Glass (HyperOS 4)", prefs.softScatter) { prefs.softScatter = it }
