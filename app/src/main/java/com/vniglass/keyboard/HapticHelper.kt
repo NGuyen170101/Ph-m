@@ -33,49 +33,65 @@ object HapticHelper {
     fun tap(view: View?, context: Context, prefs: Prefs, force: Boolean = false) {
         if (!force && !prefs.hapticEnabled) return
 
-        val dur = prefs.hapticDurationMs.toLong().coerceIn(5L, 45L)
+        // Mode 0 (default): Native WindowManager/IME haptic (matches Gboard/Laban Key on HyperOS & Android 13-15)
+        if (!prefs.hapticCustomMotor && view != null) {
+            view.isHapticFeedbackEnabled = true
+            val handled = view.performHapticFeedback(
+                HapticFeedbackConstants.KEYBOARD_TAP,
+                HapticFeedbackConstants.FLAG_IGNORE_VIEW_SETTING
+            )
+            if (handled) return
+        }
+
+        // Custom motor mode or fallback when system haptic returns false
+        val vibrated = vibrateMotor(context, prefs)
+        if (!vibrated && view != null) {
+            view.isHapticFeedbackEnabled = true
+            view.performHapticFeedback(
+                HapticFeedbackConstants.KEYBOARD_TAP,
+                HapticFeedbackConstants.FLAG_IGNORE_VIEW_SETTING
+            )
+        }
+    }
+
+    fun vibrateMotor(context: Context, prefs: Prefs): Boolean {
+        val dur = prefs.hapticDurationMs.toLong().coerceIn(5L, 60L)
         val rawAmp = prefs.hapticStrength.coerceIn(1, 255)
+        return try {
+            val vibrator = getVibrator(context) ?: return false
+            if (!vibrator.hasVibrator()) return false
 
-        try {
-            val vibrator = getVibrator(context)
-            if (vibrator != null && vibrator.hasVibrator()) {
-                val amp = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && vibrator.hasAmplitudeControl()) {
-                    rawAmp
-                } else {
-                    VibrationEffect.DEFAULT_AMPLITUDE
+            val amp = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && vibrator.hasAmplitudeControl()) {
+                rawAmp
+            } else {
+                VibrationEffect.DEFAULT_AMPLITUDE
+            }
+
+            when {
+                Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU -> {
+                    val attrs = VibrationAttributes.Builder()
+                        .setUsage(VibrationAttributes.USAGE_TOUCH)
+                        .build()
+                    vibrator.vibrate(VibrationEffect.createOneShot(dur, amp), attrs)
+                    true
                 }
-
-                when {
-                    Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU -> {
-                        val attrs = VibrationAttributes.Builder()
-                            .setUsage(VibrationAttributes.USAGE_TOUCH)
-                            .build()
-                        vibrator.vibrate(VibrationEffect.createOneShot(dur, amp), attrs)
-                        return
-                    }
-                    Build.VERSION.SDK_INT >= Build.VERSION_CODES.O -> {
-                        val audioAttrs = AudioAttributes.Builder()
-                            .setUsage(AudioAttributes.USAGE_ASSISTANCE_SONIFICATION)
-                            .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
-                            .build()
-                        @Suppress("DEPRECATION")
-                        vibrator.vibrate(VibrationEffect.createOneShot(dur, amp), audioAttrs)
-                        return
-                    }
-                    else -> {
-                        @Suppress("DEPRECATION")
-                        vibrator.vibrate(dur)
-                        return
-                    }
+                Build.VERSION.SDK_INT >= Build.VERSION_CODES.O -> {
+                    val audioAttrs = AudioAttributes.Builder()
+                        .setUsage(AudioAttributes.USAGE_ASSISTANCE_SONIFICATION)
+                        .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                        .build()
+                    @Suppress("DEPRECATION")
+                    vibrator.vibrate(VibrationEffect.createOneShot(dur, amp), audioAttrs)
+                    true
+                }
+                else -> {
+                    @Suppress("DEPRECATION")
+                    vibrator.vibrate(dur)
+                    true
                 }
             }
         } catch (_: Throwable) {
+            false
         }
-
-        @Suppress("DEPRECATION")
-        view?.performHapticFeedback(
-            HapticFeedbackConstants.KEYBOARD_TAP,
-            HapticFeedbackConstants.FLAG_IGNORE_VIEW_SETTING or HapticFeedbackConstants.FLAG_IGNORE_GLOBAL_SETTING
-        )
     }
 }

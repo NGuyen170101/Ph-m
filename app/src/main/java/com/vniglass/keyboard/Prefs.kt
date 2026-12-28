@@ -9,17 +9,17 @@ class Prefs(context: Context) {
         context.getSharedPreferences("vni_glass_prefs", Context.MODE_PRIVATE)
 
     var blurRadius: Int
-        get() = sp.getInt("blur_radius", 24)
-        set(v) = sp.edit().putInt("blur_radius", v.coerceIn(0, 60)).apply()
+        get() = sp.getInt("blur_radius", 38)
+        set(v) = sp.edit().putInt("blur_radius", v.coerceIn(0, 80)).apply()
 
-    // Brighter default scrim (88%) so Light Soft Glass stays crisp & readable even over dark apps
+    // Balanced 62% frost scrim so live blur clearly shines through while keys stay crisp & readable
     var glassOpacity: Int
-        get() = sp.getInt("glass_opacity", 88)
-        set(v) = sp.edit().putInt("glass_opacity", v.coerceIn(55, 98)).apply()
+        get() = sp.getInt("glass_opacity", 62)
+        set(v) = sp.edit().putInt("glass_opacity", v.coerceIn(30, 92)).apply()
 
     var keyOpacity: Int
-        get() = sp.getInt("key_opacity", 96)
-        set(v) = sp.edit().putInt("key_opacity", v.coerceIn(65, 100)).apply()
+        get() = sp.getInt("key_opacity", 92)
+        set(v) = sp.edit().putInt("key_opacity", v.coerceIn(60, 100)).apply()
 
     var keySizePct: Int
         get() = sp.getInt("key_size_pct", 100)
@@ -73,12 +73,17 @@ class Prefs(context: Context) {
         get() = sp.getBoolean("haptic_enabled", true)
         set(v) = sp.edit().putBoolean("haptic_enabled", v).apply()
 
+    // false = native system KEYBOARD_TAP haptic (reliable on HyperOS 4); true = custom ms/amplitude motor
+    var hapticCustomMotor: Boolean
+        get() = sp.getBoolean("haptic_custom_motor", false)
+        set(v) = sp.edit().putBoolean("haptic_custom_motor", v).apply()
+
     var hapticDurationMs: Int
-        get() = sp.getInt("haptic_duration_ms", 18) // 5..45ms crisp tick
-        set(v) = sp.edit().putInt("haptic_duration_ms", v.coerceIn(5, 45)).apply()
+        get() = sp.getInt("haptic_duration_ms", 20) // 5..60ms
+        set(v) = sp.edit().putInt("haptic_duration_ms", v.coerceIn(5, 60)).apply()
 
     var hapticStrength: Int
-        get() = sp.getInt("haptic_strength", 180) // 1..255 amplitude
+        get() = sp.getInt("haptic_strength", 200) // 1..255 amplitude
         set(v) = sp.edit().putInt("haptic_strength", v.coerceIn(1, 255)).apply()
 
     var enterAlwaysNewline: Boolean
