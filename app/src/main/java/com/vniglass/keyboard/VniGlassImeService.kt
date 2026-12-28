@@ -423,7 +423,7 @@ class VniGlassImeService : InputMethodService() {
     private fun getBoundsInKeyboard(view: View, out: Rect) {
         var left = view.left
         var top = view.top
-        var p = view.parent
+        var p: Any? = view.parent
         while (p is View && p !== keyboardRowsContainer) {
             left += p.left
             top += p.top
