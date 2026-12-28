@@ -2,11 +2,7 @@ package com.vniglass.keyboard
 
 import android.content.Context
 import android.content.Intent
-import android.os.Build
 import android.os.Bundle
-import android.os.VibrationEffect
-import android.os.Vibrator
-import android.os.VibratorManager
 import android.provider.Settings
 import android.view.ViewGroup
 import android.view.inputmethod.InputMethodManager
@@ -61,27 +57,6 @@ class SettingsActivity : AppCompatActivity() {
             })
         }
 
-        fun triggerTestHaptic() {
-            if (!prefs.hapticEnabled) return
-            try {
-                val vibrator = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                    (getSystemService(Context.VIBRATOR_MANAGER_SERVICE) as VibratorManager).defaultVibrator
-                } else {
-                    @Suppress("DEPRECATION")
-                    getSystemService(Context.VIBRATOR_SERVICE) as Vibrator
-                }
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                    vibrator.vibrate(
-                        VibrationEffect.createOneShot(
-                            prefs.hapticDurationMs.toLong(),
-                            prefs.hapticStrength
-                        )
-                    )
-                }
-            } catch (_: Throwable) {
-            }
-        }
-
         fun addSlider(
             title: String,
             min: Int,
@@ -103,7 +78,7 @@ class SettingsActivity : AppCompatActivity() {
                     }
                     override fun onStartTrackingTouch(s: SeekBar?) {}
                     override fun onStopTrackingTouch(s: SeekBar?) {
-                        if (previewHaptic) triggerTestHaptic()
+                        if (previewHaptic) HapticHelper.tap(s, this@SettingsActivity, prefs, force = true)
                     }
                 })
             }
@@ -137,21 +112,55 @@ class SettingsActivity : AppCompatActivity() {
             }
         }
 
+        // Theme Mode 3-way selector: Auto / Light / Dark
+        val themeStatusTv = TextView(this).apply {
+            setPadding(0, SoftGlassStyle.dp(context, 6f), 0, SoftGlassStyle.dp(context, 4f))
+        }
+        fun refreshThemeLabel() {
+            themeStatusTv.text = when (prefs.themeMode) {
+                0 -> "Chế độ nền: Tự động theo hệ thống"
+                1 -> "Chế độ nền: Nền sáng Soft Glass (dễ nhìn)"
+                else -> "Chế độ nền: Nền tối Dark Glass"
+            }
+        }
+        refreshThemeLabel()
+        root.addView(themeStatusTv)
+
+        val themeRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            layoutParams = LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT
+            ).apply { bottomMargin = SoftGlassStyle.dp(context, 10f) }
+        }
+        listOf(0 to "Tự động", 1 to "Sáng", 2 to "Tối").forEach { (mode, label) ->
+            themeRow.addView(Button(this).apply {
+                text = label
+                layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
+                setOnClickListener {
+                    prefs.themeMode = mode
+                    HapticHelper.tap(this, this@SettingsActivity, prefs)
+                    refreshThemeLabel()
+                }
+            })
+        }
+        root.addView(themeRow)
+
         root.addView(EditText(this).apply {
-            hint = "Gõ thử VNI & nhấn Enter xuống dòng tại đây..."
+            hint = "Gõ thử VNI, nhấn Enter & kiểm tra rung tại đây..."
             minLines = 2
             layoutParams = LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT
             ).apply {
-                topMargin = SoftGlassStyle.dp(context, 8f)
+                topMargin = SoftGlassStyle.dp(context, 4f)
                 bottomMargin = SoftGlassStyle.dp(context, 14f)
             }
         })
 
         addSlider("Bán kính Blur nền (Android 12+)", 0, 56, prefs.blurRadius, "px") { prefs.blurRadius = it }
-        addSlider("Độ đục nền kính", 45, 95, prefs.glassOpacity, "%") { prefs.glassOpacity = it }
-        addSlider("Độ nổi phím bấm", 60, 100, prefs.keyOpacity, "%") { prefs.keyOpacity = it }
+        addSlider("Độ sáng đục nền kính", 55, 98, prefs.glassOpacity, "%") { prefs.glassOpacity = it }
+        addSlider("Độ nổi phím bấm", 65, 100, prefs.keyOpacity, "%") { prefs.keyOpacity = it }
         addSlider("Kích cỡ nút bấm", 82, 122, prefs.keySizePct, "%") { prefs.keySizePct = it }
         addSlider("Độ nâng bàn phím (Đệm đáy)", 0, 72, prefs.bottomChinDp, "dp") { prefs.bottomChinDp = it }
         addSlider("Độ trễ trượt chọn đè phím", 40, 200, prefs.lpSlideDelayMs, "ms") { prefs.lpSlideDelayMs = it }
@@ -161,7 +170,6 @@ class SettingsActivity : AppCompatActivity() {
         addToggle("Rung phản hồi xúc giác khi ấn", prefs.hapticEnabled) { prefs.hapticEnabled = it }
         addToggle("Nút Enter luôn xuống dòng", prefs.enterAlwaysNewline) { prefs.enterAlwaysNewline = it }
         addToggle("Tự động cập nhật kho Emoji mới (Real-time)", prefs.liveEmojiAutoSync) { prefs.liveEmojiAutoSync = it }
-        addToggle("Tông kính Tối (Dark Soft Glass)", prefs.darkTheme) { prefs.darkTheme = it }
         addToggle("Hiệu ứng tán xạ Soft Glass (HyperOS 4)", prefs.softScatter) { prefs.softScatter = it }
         addToggle("Hiện hàng phím số cố định", prefs.numberRow) { prefs.numberRow = it }
         addToggle("Kiểu bỏ dấu mới (hòa, thúy)", prefs.modernTone) { prefs.modernTone = it }

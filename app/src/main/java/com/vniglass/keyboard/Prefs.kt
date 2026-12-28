@@ -2,22 +2,24 @@ package com.vniglass.keyboard
 
 import android.content.Context
 import android.content.SharedPreferences
+import android.content.res.Configuration
 
 class Prefs(context: Context) {
     private val sp: SharedPreferences =
         context.getSharedPreferences("vni_glass_prefs", Context.MODE_PRIVATE)
 
     var blurRadius: Int
-        get() = sp.getInt("blur_radius", 28)
+        get() = sp.getInt("blur_radius", 24)
         set(v) = sp.edit().putInt("blur_radius", v.coerceIn(0, 60)).apply()
 
+    // Brighter default scrim (88%) so Light Soft Glass stays crisp & readable even over dark apps
     var glassOpacity: Int
-        get() = sp.getInt("glass_opacity", 74)
-        set(v) = sp.edit().putInt("glass_opacity", v.coerceIn(45, 95)).apply()
+        get() = sp.getInt("glass_opacity", 88)
+        set(v) = sp.edit().putInt("glass_opacity", v.coerceIn(55, 98)).apply()
 
     var keyOpacity: Int
-        get() = sp.getInt("key_opacity", 90)
-        set(v) = sp.edit().putInt("key_opacity", v.coerceIn(60, 100)).apply()
+        get() = sp.getInt("key_opacity", 96)
+        set(v) = sp.edit().putInt("key_opacity", v.coerceIn(65, 100)).apply()
 
     var keySizePct: Int
         get() = sp.getInt("key_size_pct", 100)
@@ -27,9 +29,17 @@ class Prefs(context: Context) {
         get() = sp.getInt("bottom_chin_dp", 46)
         set(v) = sp.edit().putInt("bottom_chin_dp", v.coerceIn(0, 80)).apply()
 
-    var darkTheme: Boolean
-        get() = sp.getBoolean("dark_theme", false)
-        set(v) = sp.edit().putBoolean("dark_theme", v).apply()
+    // 0 = Auto (follows system Light/Dark), 1 = Light Soft Glass, 2 = Dark Soft Glass
+    var themeMode: Int
+        get() = sp.getInt("theme_mode", 0)
+        set(v) = sp.edit().putInt("theme_mode", v.coerceIn(0, 2)).apply()
+
+    fun isDarkActive(context: Context): Boolean = when (themeMode) {
+        1 -> false
+        2 -> true
+        else -> (context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
+            Configuration.UI_MODE_NIGHT_YES
+    }
 
     var softScatter: Boolean
         get() = sp.getBoolean("soft_scatter", true)
@@ -64,11 +74,11 @@ class Prefs(context: Context) {
         set(v) = sp.edit().putBoolean("haptic_enabled", v).apply()
 
     var hapticDurationMs: Int
-        get() = sp.getInt("haptic_duration_ms", 14) // 5..45ms crisp tick
+        get() = sp.getInt("haptic_duration_ms", 18) // 5..45ms crisp tick
         set(v) = sp.edit().putInt("haptic_duration_ms", v.coerceIn(5, 45)).apply()
 
     var hapticStrength: Int
-        get() = sp.getInt("haptic_strength", 110) // 1..255 amplitude
+        get() = sp.getInt("haptic_strength", 180) // 1..255 amplitude
         set(v) = sp.edit().putInt("haptic_strength", v.coerceIn(1, 255)).apply()
 
     var enterAlwaysNewline: Boolean
