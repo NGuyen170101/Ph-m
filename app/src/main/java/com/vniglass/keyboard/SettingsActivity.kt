@@ -2,9 +2,11 @@ package com.vniglass.keyboard
 
 import android.content.Context
 import android.content.Intent
+import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
 import android.view.ViewGroup
+import android.view.Window
 import android.view.inputmethod.InputMethodManager
 import android.widget.Button
 import android.widget.EditText
@@ -20,14 +22,33 @@ class SettingsActivity : AppCompatActivity() {
 
     private lateinit var prefs: Prefs
 
+    private fun applyHighRefreshRate(win: Window) {
+        if (!prefs.highRefreshRate) return
+        try {
+            val disp = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) display else null
+            val currentMode = disp?.mode ?: return
+            val bestMode = disp.supportedModes
+                .filter { it.physicalWidth == currentMode.physicalWidth && it.physicalHeight == currentMode.physicalHeight }
+                .maxByOrNull { it.refreshRate } ?: return
+            if (bestMode.modeId != currentMode.modeId || win.attributes.preferredDisplayModeId != bestMode.modeId) {
+                win.attributes = win.attributes.apply {
+                    preferredDisplayModeId = bestMode.modeId
+                    preferredRefreshRate = bestMode.refreshRate
+                }
+            }
+        } catch (_: Throwable) {
+        }
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         prefs = Prefs(this)
+        applyHighRefreshRate(window)
 
         val versionName = try {
-            packageManager.getPackageInfo(packageName, 0).versionName ?: "1.1"
+            packageManager.getPackageInfo(packageName, 0).versionName ?: "1.3"
         } catch (_: Throwable) {
-            "1.1"
+            "1.3"
         }
 
         val scroll = ScrollView(this)
@@ -95,12 +116,12 @@ class SettingsActivity : AppCompatActivity() {
             })
         }
 
-        addTitle("VNI Glass Keyboard v$versionName")
+        addTitle("N Keyboard v$versionName")
 
-        addButton("1. Bật VNI Glass trong Cài đặt bàn phím") {
+        addButton("1. Bật N Keyboard trong Cài đặt bàn phím") {
             startActivity(Intent(Settings.ACTION_INPUT_METHOD_SETTINGS))
         }
-        addButton("2. Chọn VNI Glass làm bàn phím mặc định") {
+        addButton("2. Chọn N Keyboard làm bàn phím mặc định") {
             val imm = getSystemService(Context.INPUT_METHOD_SERVICE) as InputMethodManager
             imm.showInputMethodPicker()
         }
@@ -149,7 +170,7 @@ class SettingsActivity : AppCompatActivity() {
         root.addView(scrimRow)
 
         root.addView(EditText(this).apply {
-            hint = "Gõ thử tiếng Việt VNI / tiếng Anh & kiểm tra rung tại đây..."
+            hint = "Gõ thử N Keyboard (VNI / Anh) & kiểm tra rung tại đây..."
             minLines = 2
             layoutParams = LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
@@ -171,8 +192,16 @@ class SettingsActivity : AppCompatActivity() {
 
         addButton("Kiểm tra rung ngay") { HapticHelper.tap(root, this, prefs, force = true) }
         addToggle("Rung phản hồi xúc giác khi ấn", prefs.hapticEnabled) { prefs.hapticEnabled = it }
-        addToggle("Rung độc lập (vẫn rung khi tắt xúc giác máy)", prefs.hapticBypassSystem) { prefs.hapticBypassSystem = it }
-        addToggle("Nút Enter luôn xuống dòng", prefs.enterAlwaysNewline) { prefs.enterAlwaysNewline = it }
+        addToggle("Rung độc lập bền bỉ (không mất rung nền)", prefs.hapticBypassSystem) { prefs.hapticBypassSystem = it }
+        addToggle("Xung tuyến tính X-Axis (Xiaomi LRA)", prefs.hapticLraCrisp) {
+            prefs.hapticLraCrisp = it
+            HapticHelper.tap(root, this, prefs, force = true)
+        }
+        addToggle("Tần số quét thích nghi 120Hz (tự hạ khi nghỉ gõ)", prefs.highRefreshRate) {
+            prefs.highRefreshRate = it
+            applyHighRefreshRate(window)
+        }
+        addToggle("Ưu tiên Enter xuống dòng (vẫn giữ Tìm kiếm)", prefs.enterAlwaysNewline) { prefs.enterAlwaysNewline = it }
         addToggle("Tự động cập nhật kho Emoji mới (Real-time)", prefs.liveEmojiAutoSync) { prefs.liveEmojiAutoSync = it }
         addToggle("Chế độ Kính nổi đè nội dung (không hất app lên để rõ blur)", prefs.floatingGlassMode) { prefs.floatingGlassMode = it }
         addToggle("Ánh sáng tán xạ nội tại (đẹp cả trên nền trơn)", prefs.ambientLightMesh) { prefs.ambientLightMesh = it }

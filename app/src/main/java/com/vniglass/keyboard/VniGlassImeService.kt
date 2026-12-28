@@ -15,6 +15,7 @@ import android.inputmethodservice.InputMethodService
 import android.os.Build
 import android.os.Handler
 import android.os.Looper
+import android.os.PowerManager
 import android.text.InputType
 import android.util.TypedValue
 import android.view.Gravity
@@ -96,7 +97,9 @@ class VniGlassImeService : InputMethodService() {
         val rawKey: String = "",
         val textView: TextView? = null,
         val isFlat: Boolean = false,
-        val onAction: (() -> Unit)? = null
+        val onAction: (() -> Unit)? = null,
+        var normalBg: Drawable? = null,
+        var pressedBg: Drawable? = null
     )
 
     private class PointerState(
@@ -308,16 +311,142 @@ class VniGlassImeService : InputMethodService() {
         return rootWrapper
     }
 
+    private var lastVisualSignature: Int = 0
+    private var enterKeyIconView: ImageView? = null
+
+    private fun resolveEnterIconRes(info: EditorInfo?): Int {
+        val imeOpts = info?.imeOptions ?: 0
+        val inputType = info?.inputType ?: 0
+        val actionId = imeOpts and EditorInfo.IME_MASK_ACTION
+        val isMultiLine = (inputType and InputType.TYPE_TEXT_FLAG_MULTI_LINE) != 0
+        val noEnterAction = (imeOpts and EditorInfo.IME_FLAG_NO_ENTER_ACTION) != 0
+
+        // Search & Go bars ALWAYS adapt regardless of enterAlwaysNewline
+        if (actionId == EditorInfo.IME_ACTION_SEARCH) return R.drawable.ic_key_search
+        if (actionId == EditorInfo.IME_ACTION_GO) return R.drawable.ic_key_search
+
+        // Multi-line editors (notes/chat) or explicit newline preference show Enter
+        if (isMultiLine || noEnterAction || prefs.enterAlwaysNewline) {
+            return R.drawable.ic_key_enter
+        }
+
+        return when (actionId) {
+            EditorInfo.IME_ACTION_SEND -> R.drawable.ic_key_send
+            EditorInfo.IME_ACTION_DONE -> R.drawable.ic_key_done
+            EditorInfo.IME_ACTION_NEXT, EditorInfo.IME_ACTION_PREVIOUS -> R.drawable.ic_key_send
+            else -> R.drawable.ic_key_enter
+        }
+    }
+
+    private fun updateEnterKeyIcon(info: EditorInfo? = currentInputEditorInfo) {
+        enterKeyIconView?.setImageResource(resolveEnterIconRes(info))
+    }
+
+    private fun computeVisualSignature(): Int {
+        var h = if (prefs.isDarkActive(this)) 1 else 0
+        h = 31 * h + prefs.blurRadius
+        h = 31 * h + prefs.glassOpacity
+        h = 31 * h + prefs.keyOpacity
+        h = 31 * h + prefs.keySizePct
+        h = 31 * h + prefs.bottomChinDp
+        h = 31 * h + prefs.scrimPreset
+        h = 31 * h + (if (prefs.floatingGlassMode) 1 else 0)
+        h = 31 * h + (if (prefs.ambientLightMesh) 1 else 0)
+        h = 31 * h + (if (prefs.softScatter) 1 else 0)
+        h = 31 * h + (if (prefs.numberRow) 1 else 0)
+        h = 31 * h + (if (prefs.highRefreshRate) 1 else 0)
+        h = 31 * h + navBottomInsetPx
+        return h
+    }
+
+    private var isRefreshRateBoosted: Boolean = false
+    private var cachedBestModeId: Int = -1
+    private var cachedBestRefreshRate: Float = 0f
+    private val idleRefreshRunnable = Runnable { releaseHighRefreshRate() }
+
+    private fun isBatterySaverOn(): Boolean {
+        return try {
+            (getSystemService(Context.POWER_SERVICE) as? PowerManager)?.isPowerSaveMode == true
+        } catch (_: Throwable) {
+            false
+        }
+    }
+
+    private fun boostRefreshRateTemporarily() {
+        val win = window?.window ?: return
+        if (!prefs.highRefreshRate || isBatterySaverOn()) {
+            if (isRefreshRateBoosted) releaseHighRefreshRate()
+            return
+        }
+        mainHandler.removeCallbacks(idleRefreshRunnable)
+        if (!isRefreshRateBoosted) {
+            applyHighRefreshRate(win)
+        }
+        mainHandler.postDelayed(idleRefreshRunnable, 1500L)
+    }
+
+    private fun releaseHighRefreshRate() {
+        mainHandler.removeCallbacks(idleRefreshRunnable)
+        if (!isRefreshRateBoosted) return
+        isRefreshRateBoosted = false
+        val win = window?.window ?: return
+        try {
+            if (win.attributes.preferredDisplayModeId != 0 || win.attributes.preferredRefreshRate != 0f) {
+                win.attributes = win.attributes.apply {
+                    preferredDisplayModeId = 0
+                    preferredRefreshRate = 0f
+                }
+            }
+        } catch (_: Throwable) {
+        }
+    }
+
+    private fun applyHighRefreshRate(win: Window) {
+        if (!prefs.highRefreshRate || isBatterySaverOn()) {
+            releaseHighRefreshRate()
+            return
+        }
+        try {
+            if (cachedBestModeId <= 0) {
+                val disp = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                    win.decorView.display ?: display
+                } else null
+                val currentMode = disp?.mode ?: return
+                val bestMode = disp.supportedModes
+                    .filter { it.physicalWidth == currentMode.physicalWidth && it.physicalHeight == currentMode.physicalHeight }
+                    .maxByOrNull { it.refreshRate } ?: return
+                cachedBestModeId = bestMode.modeId
+                cachedBestRefreshRate = bestMode.refreshRate
+            }
+            if (win.attributes.preferredDisplayModeId != cachedBestModeId) {
+                win.attributes = win.attributes.apply {
+                    preferredDisplayModeId = cachedBestModeId
+                    preferredRefreshRate = cachedBestRefreshRate
+                }
+            }
+            isRefreshRateBoosted = true
+        } catch (_: Throwable) {
+        }
+    }
+
     override fun onStartInputView(info: EditorInfo?, restarting: Boolean) {
         super.onStartInputView(info, restarting)
         composingWord.setLength(0)
         clearAllPointers()
-        applyWindowBlurAndTheme()
-        rebuildKeyboardRows()
+        val sig = computeVisualSignature()
+        if (sig != lastVisualSignature) {
+            lastVisualSignature = sig
+            applyWindowBlurAndTheme()
+            rebuildKeyboardRows()
+        } else {
+            boostRefreshRateTemporarily()
+        }
+        updateEnterKeyIcon(info)
         updateSuggestions()
     }
 
     override fun onFinishInputView(finishingInput: Boolean) {
+        releaseHighRefreshRate()
         flushComposing()
         clearAllPointers()
         hideKeyPreview()
@@ -347,7 +476,7 @@ class VniGlassImeService : InputMethodService() {
         val isDark = prefs.isDarkActive(this)
         val dockBg = SoftGlassStyle.dockBackground(this, prefs)
         val chinPx = SoftGlassStyle.dp(this, prefs.bottomChinDp.toFloat())
-        val sidePad = if (prefs.floatingGlassMode) SoftGlassStyle.dp(this, 8f) else 0
+        val sidePad = SoftGlassStyle.dp(this, if (prefs.floatingGlassMode) 8f else 4f)
         rootDock.setPadding(sidePad, 0, sidePad, maxOf(chinPx, navBottomInsetPx + SoftGlassStyle.dp(this, 10f)))
         topRimView.visibility = if (prefs.softScatter) View.VISIBLE else View.GONE
         topRimView.background = SoftGlassStyle.prismaticTopRim(this, prefs)
@@ -367,6 +496,7 @@ class VniGlassImeService : InputMethodService() {
             win.setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
             win.setGravity(Gravity.BOTTOM)
             win.navigationBarColor = Color.TRANSPARENT
+            boostRefreshRateTemporarily()
             try {
                 WindowInsetsControllerCompat(win, win.decorView).isAppearanceLightNavigationBars = !isDark
             } catch (_: Throwable) {
@@ -398,6 +528,7 @@ class VniGlassImeService : InputMethodService() {
         override fun onInterceptTouchEvent(ev: MotionEvent): Boolean = true
 
         override fun onTouchEvent(ev: MotionEvent): Boolean {
+            boostRefreshRateTemporarily()
             getLocationOnScreen(reusableLoc)
             val originScreenX = reusableLoc[0].toFloat()
             val originScreenY = reusableLoc[1].toFloat()
@@ -505,21 +636,32 @@ class VniGlassImeService : InputMethodService() {
         when (target.kind) {
             KeyKind.CHAR -> {
                 if (!target.isFlat) {
-                    val bg = if (pressed) cachedPressedKeyBg else cachedNormalKeyBg
-                    target.view.background = bg?.constantState?.newDrawable()?.mutate()
-                        ?: SoftGlassStyle.keyDrawable(this, prefs, isPressed = pressed)
+                    val bg = if (pressed) {
+                        target.pressedBg ?: (cachedPressedKeyBg?.constantState?.newDrawable()?.mutate()
+                            ?: SoftGlassStyle.keyDrawable(this, prefs, isPressed = true)).also { target.pressedBg = it }
+                    } else {
+                        target.normalBg ?: (cachedNormalKeyBg?.constantState?.newDrawable()?.mutate()
+                            ?: SoftGlassStyle.keyDrawable(this, prefs, isPressed = false)).also { target.normalBg = it }
+                    }
+                    if (target.view.background !== bg) target.view.background = bg
                 }
             }
             KeyKind.BACKSPACE -> {
-                target.view.background = if (pressed) {
-                    cachedFnPressedBg?.constantState?.newDrawable()?.mutate()
-                        ?: SoftGlassStyle.keyDrawable(this, prefs, isFn = true, isPressed = true)
+                val bg = if (pressed) {
+                    target.pressedBg ?: (cachedFnPressedBg?.constantState?.newDrawable()?.mutate()
+                        ?: SoftGlassStyle.keyDrawable(this, prefs, isFn = true, isPressed = true)).also { target.pressedBg = it }
                 } else null
+                if (target.view.background !== bg) target.view.background = bg
             }
             KeyKind.SPACE -> {
-                val bg = if (pressed) cachedSpacePressedBg else cachedSpaceNormalBg
-                target.view.background = bg?.constantState?.newDrawable()?.mutate()
-                    ?: SoftGlassStyle.spacebarDrawable(this, prefs, isPressed = pressed)
+                val bg = if (pressed) {
+                    target.pressedBg ?: (cachedSpacePressedBg?.constantState?.newDrawable()?.mutate()
+                        ?: SoftGlassStyle.spacebarDrawable(this, prefs, isPressed = true)).also { target.pressedBg = it }
+                } else {
+                    target.normalBg ?: (cachedSpaceNormalBg?.constantState?.newDrawable()?.mutate()
+                        ?: SoftGlassStyle.spacebarDrawable(this, prefs, isPressed = false)).also { target.normalBg = it }
+                }
+                if (target.view.background !== bg) target.view.background = bg
             }
             else -> {
                 if (pressed) animateLiveIcon(target.view)
@@ -684,7 +826,7 @@ class VniGlassImeService : InputMethodService() {
         setKeyPressedVisual(state.target, false)
 
         if (state.target.kind == KeyKind.SPACE) {
-            (state.target.view as? TextView)?.text = if (isVietnamese) "VNI Glass" else "English"
+            (state.target.view as? TextView)?.text = if (isVietnamese) "N Keyboard" else "N Keyboard · EN"
         }
 
         val hasOtherCharPointer = activePointers.values.any { it.target.kind == KeyKind.CHAR && !it.committed }
@@ -1409,7 +1551,7 @@ class VniGlassImeService : InputMethodService() {
 
     private fun buildSpaceKey(heightPx: Int, gapPx: Int): TextView {
         val tv = TextView(this).apply {
-            text = if (isVietnamese) "VNI Glass" else "English"
+            text = if (isVietnamese) "N Keyboard" else "N Keyboard · EN"
             gravity = Gravity.CENTER
             setTextColor(SoftGlassStyle.textColor(context, prefs))
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f)
@@ -1481,17 +1623,7 @@ class VniGlassImeService : InputMethodService() {
     }
 
     private fun buildLiveEnterKey(heightPx: Int, gapPx: Int): FrameLayout {
-        val actionId = currentInputEditorInfo?.imeOptions?.and(EditorInfo.IME_MASK_ACTION) ?: EditorInfo.IME_ACTION_NONE
-        val iconRes = if (prefs.enterAlwaysNewline) {
-            R.drawable.ic_key_enter
-        } else {
-            when (actionId) {
-                EditorInfo.IME_ACTION_SEARCH -> R.drawable.ic_key_search
-                EditorInfo.IME_ACTION_SEND -> R.drawable.ic_key_send
-                EditorInfo.IME_ACTION_DONE -> R.drawable.ic_key_done
-                else -> R.drawable.ic_key_enter
-            }
-        }
+        val iconRes = resolveEnterIconRes(currentInputEditorInfo)
         val box = FrameLayout(this).apply {
             layoutParams = LinearLayout.LayoutParams(0, heightPx, 1.45f).apply {
                 setMargins(gapPx / 2, 0, gapPx / 2, 0)
@@ -1503,6 +1635,7 @@ class VniGlassImeService : InputMethodService() {
             val s = SoftGlassStyle.dp(context, 25f)
             layoutParams = FrameLayout.LayoutParams(s, s, Gravity.CENTER)
         }
+        enterKeyIconView = iv
         box.addView(iv)
         registeredKeys.add(KeyTarget(box, KeyKind.ENTER))
         return box
@@ -1804,18 +1937,38 @@ class VniGlassImeService : InputMethodService() {
         val ic = currentInputConnection ?: return
         flushComposing()
         val info = currentInputEditorInfo
-        val isMultiLine = ((info?.inputType ?: 0) and InputType.TYPE_TEXT_FLAG_MULTI_LINE) != 0
-        val noEnterAction = ((info?.imeOptions ?: 0) and EditorInfo.IME_FLAG_NO_ENTER_ACTION) != 0
-        val actionId = info?.imeOptions?.and(EditorInfo.IME_MASK_ACTION) ?: EditorInfo.IME_ACTION_NONE
+        val imeOpts = info?.imeOptions ?: 0
+        val inputType = info?.inputType ?: 0
+        val isMultiLine = (inputType and InputType.TYPE_TEXT_FLAG_MULTI_LINE) != 0
+        val noEnterAction = (imeOpts and EditorInfo.IME_FLAG_NO_ENTER_ACTION) != 0
+        val maskAction = imeOpts and EditorInfo.IME_MASK_ACTION
+        val customActionId = info?.actionId ?: 0
+        val effectiveAction = if (customActionId != 0) customActionId else maskAction
+        val isSearchOrGo = maskAction == EditorInfo.IME_ACTION_SEARCH || maskAction == EditorInfo.IME_ACTION_GO
 
-        if (prefs.enterAlwaysNewline || isMultiLine || noEnterAction) {
+        // 1. Search / URL Go bars ALWAYS submit Search/Go (with KEYCODE_ENTER fallback for WebViews/browsers)
+        if (isSearchOrGo) {
+            val handled = ic.performEditorAction(effectiveAction)
+            if (!handled) {
+                sendDownUpKeyEvents(KeyEvent.KEYCODE_ENTER)
+            }
+            scheduleSuggestionsUpdate()
+            return
+        }
+
+        // 2. Multi-line fields (chat/notes) or explicit newline preference insert newline
+        if (isMultiLine || noEnterAction || prefs.enterAlwaysNewline) {
             ic.commitText("\n", 1)
             scheduleSuggestionsUpdate()
             return
         }
 
-        if (actionId != EditorInfo.IME_ACTION_NONE && actionId != EditorInfo.IME_ACTION_UNSPECIFIED) {
-            ic.performEditorAction(actionId)
+        // 3. Single-line Send / Done / Next / Previous fields execute their editor action
+        if (effectiveAction != EditorInfo.IME_ACTION_NONE && effectiveAction != EditorInfo.IME_ACTION_UNSPECIFIED) {
+            val handled = ic.performEditorAction(effectiveAction)
+            if (!handled) {
+                sendDownUpKeyEvents(KeyEvent.KEYCODE_ENTER)
+            }
         } else {
             ic.commitText("\n", 1)
         }

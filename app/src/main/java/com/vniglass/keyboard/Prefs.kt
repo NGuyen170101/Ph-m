@@ -73,10 +73,15 @@ class Prefs(context: Context) {
         get() = sp.getBoolean("haptic_enabled", true)
         set(v) = sp.edit().putBoolean("haptic_enabled", v).apply()
 
-    // true = independent motor vibration via USAGE_MEDIA (works even when system Touch Feedback is OFF)
+    // true = independent motor vibration via USAGE_ALARM (background-safe on HyperOS / Android 15+)
     var hapticBypassSystem: Boolean
         get() = sp.getBoolean("haptic_bypass_system", true)
         set(v) = sp.edit().putBoolean("haptic_bypass_system", v).apply()
+
+    // Optional native X-Axis LRA crisp hardware micro-click (PRIMITIVE_LOW_TICK)
+    var hapticLraCrisp: Boolean
+        get() = sp.getBoolean("haptic_lra_crisp", false)
+        set(v) = sp.edit().putBoolean("haptic_lra_crisp", v).apply()
 
     var hapticDurationMs: Int
         get() = sp.getInt("haptic_dur_v2", 5) // 2..40ms ultra-light micro-tick
@@ -85,6 +90,11 @@ class Prefs(context: Context) {
     var hapticStrength: Int
         get() = sp.getInt("haptic_amp_v2", 35) // 1..255 amplitude (whisper-light default)
         set(v) = sp.edit().putInt("haptic_amp_v2", v.coerceIn(1, 255)).apply()
+
+    // Lock IME window to 120Hz highest display mode for buttery Xiaomi 15T responsiveness
+    var highRefreshRate: Boolean
+        get() = sp.getBoolean("high_refresh_rate", true)
+        set(v) = sp.edit().putBoolean("high_refresh_rate", v).apply()
 
     // Floating Glass Overlay: app content is NOT pushed up so live content blurs directly behind keyboard
     var floatingGlassMode: Boolean
@@ -97,8 +107,8 @@ class Prefs(context: Context) {
         set(v) = sp.edit().putBoolean("ambient_light_mesh", v).apply()
 
     var enterAlwaysNewline: Boolean
-        get() = sp.getBoolean("enter_always_newline", true)
-        set(v) = sp.edit().putBoolean("enter_always_newline", v).apply()
+        get() = sp.getBoolean("enter_always_newline_v2", false)
+        set(v) = sp.edit().putBoolean("enter_always_newline_v2", v).apply()
 
     var liveEmojiAutoSync: Boolean
         get() = sp.getBoolean("live_emoji_auto_sync", true)

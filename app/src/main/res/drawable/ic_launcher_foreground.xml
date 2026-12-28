@@ -4,11 +4,17 @@
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
+    <!-- Frosted glass card backdrop -->
     <path
         android:fillColor="#FFFFFF"
-        android:pathData="M24,36h60c3.3,0 6,2.7 6,6v24c0,3.3 -2.7,6 -6,6H24c-3.3,0 -6,-2.7 -6,-6V42C18,38.7 20.7,36 24,36z"
-        android:fillAlpha="0.22" />
+        android:fillAlpha="0.18"
+        android:pathData="M26,26h56c5.5,0 10,4.5 10,10v36c0,5.5 -4.5,10 -10,10H26c-5.5,0 -10,-4.5 -10,-10V36C16,30.5 20.5,26 26,26z" />
+    <!-- Minimalist N monogram -->
     <path
         android:fillColor="#FFFFFF"
-        android:pathData="M28,44h8v6h-8zM40,44h8v6h-8zM52,44h8v6h-8zM64,44h8v6h-8zM76,44h4v6h-4zM32,54h8v6h-8zM44,54h8v6h-8zM56,54h8v6h-8zM68,54h8v6h-8zM38,63h32v5H38z" />
+        android:pathData="M37,69V39h6.8l17.4,19.8V39H68v30h-6.6L43.8,49.1V69H37z" />
+    <!-- Subtle spacebar accent underneath -->
+    <path
+        android:fillColor="#93C5FD"
+        android:pathData="M41,75h26c1.4,0 2.5,1.1 2.5,2.5S68.4,80 67,80H41c-1.4,0 -2.5,-1.1 -2.5,-2.5S39.6,75 41,75z" />
 </vector>

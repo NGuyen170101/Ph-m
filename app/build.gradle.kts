@@ -4,8 +4,8 @@ plugins {
 }
 
 val ciRunNumber = System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull()
-val computedVersionCode = if (ciRunNumber != null) 20 + ciRunNumber else 20
-val computedVersionName = if (ciRunNumber != null) "1.2.$ciRunNumber" else "1.2.0"
+val computedVersionCode = if (ciRunNumber != null) 27 + ciRunNumber else 27
+val computedVersionName = if (ciRunNumber != null) "1.3.$ciRunNumber" else "1.3.0"
 
 android {
     namespace = "com.vniglass.keyboard"
