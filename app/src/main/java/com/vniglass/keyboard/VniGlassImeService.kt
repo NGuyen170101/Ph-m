@@ -22,6 +22,7 @@ import android.view.KeyEvent
 import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
+import android.view.Window
 import android.view.WindowManager
 import android.view.inputmethod.EditorInfo
 import android.widget.FrameLayout
@@ -190,6 +191,14 @@ class VniGlassImeService : InputMethodService() {
         }
     }
 
+    override fun onConfigureWindow(win: Window, isFullscreen: Boolean, isCandidatesOnly: Boolean) {
+        super.onConfigureWindow(win, isFullscreen, isCandidatesOnly)
+        if (!isFullscreen) {
+            win.setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+            win.setGravity(Gravity.BOTTOM)
+        }
+    }
+
     override fun onCreateInputView(): View {
         rootWrapper = FrameLayout(this).apply {
             layoutParams = ViewGroup.LayoutParams(
@@ -321,7 +330,7 @@ class VniGlassImeService : InputMethodService() {
 
     private fun applyWindowBlurAndTheme() {
         val isDark = prefs.isDarkActive(this)
-        rootDock.background = SoftGlassStyle.dockBackground(this, prefs)
+        val dockBg = SoftGlassStyle.dockBackground(this, prefs)
         val chinPx = SoftGlassStyle.dp(this, prefs.bottomChinDp.toFloat())
         rootDock.setPadding(0, 0, 0, maxOf(chinPx, navBottomInsetPx + SoftGlassStyle.dp(this, 10f)))
         topRimView.visibility = if (prefs.softScatter) View.VISIBLE else View.GONE
@@ -334,32 +343,35 @@ class VniGlassImeService : InputMethodService() {
         previewOverlay.setTextColor(SoftGlassStyle.textColor(this, prefs))
         previewOverlay.background = SoftGlassStyle.popupDrawable(this, prefs)
 
-        window?.window?.let { w ->
-            w.setFormat(PixelFormat.TRANSLUCENT)
-            w.setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
-            w.clearFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND)
-            w.navigationBarColor = Color.TRANSPARENT
+        val win = window?.window
+        if (win != null) {
+            win.setFormat(PixelFormat.TRANSLUCENT)
+            win.clearFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND)
+            win.clearFlags(WindowManager.LayoutParams.FLAG_BLUR_BEHIND)
+            win.setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
+            win.setGravity(Gravity.BOTTOM)
+            win.navigationBarColor = Color.TRANSPARENT
             try {
-                WindowInsetsControllerCompat(w, w.decorView).isAppearanceLightNavigationBars = !isDark
+                WindowInsetsControllerCompat(win, win.decorView).isAppearanceLightNavigationBars = !isDark
             } catch (_: Throwable) {
             }
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
                 val radius = prefs.blurRadius
-                if (radius > 0) {
-                    w.addFlags(WindowManager.LayoutParams.FLAG_BLUR_BEHIND)
-                    w.setBackgroundBlurRadius(radius)
-                    w.attributes = w.attributes.apply {
-                        blurBehindRadius = radius
-                        dimAmount = 0f
-                    }
-                } else {
-                    w.clearFlags(WindowManager.LayoutParams.FLAG_BLUR_BEHIND)
-                    w.setBackgroundBlurRadius(0)
-                    w.attributes = w.attributes.apply {
-                        blurBehindRadius = 0
-                    }
+                win.attributes = win.attributes.apply {
+                    blurBehindRadius = 0
+                    dimAmount = 0f
                 }
+                // Apply frosted glass drawable directly as windowBackground so setBackgroundBlurRadius
+                // blurs ONLY inside the keyboard bounds and leaves the app above 100% sharp!
+                win.setBackgroundDrawable(dockBg)
+                rootDock.background = null
+                win.setBackgroundBlurRadius(radius)
+            } else {
+                win.setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
+                rootDock.background = dockBg
             }
+        } else {
+            rootDock.background = dockBg
         }
     }
 
