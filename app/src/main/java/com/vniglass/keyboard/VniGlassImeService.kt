@@ -22,6 +22,10 @@ import android.view.WindowManager
 import android.view.inputmethod.EditorInfo
 import android.widget.FrameLayout
 import android.widget.GridLayout
+import android.widget.ImageView
+import android.content.res.ColorStateList
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 import android.widget.LinearLayout
 import android.widget.PopupWindow
 import android.widget.TextView
@@ -50,6 +54,9 @@ class VniGlassImeService : InputMethodService() {
     private lateinit var subPanelContainer: LinearLayout
     private lateinit var textEditContainer: LinearLayout
     private lateinit var keyboardRowsContainer: LinearLayout
+    private val toolbarIconViews = mutableListOf<ImageView>()
+    private var micPillView: FrameLayout? = null
+    private var navBottomInsetPx: Int = 0
 
     private var previewPopup: PopupWindow? = null
     private var previewTextView: TextView? = null
@@ -127,7 +134,13 @@ class VniGlassImeService : InputMethodService() {
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT
             )
-            setPadding(0, 0, 0, SoftGlassStyle.dp(context, 8f))
+            setPadding(0, 0, 0, SoftGlassStyle.dp(context, prefs.bottomChinDp.toFloat()))
+        }
+        ViewCompat.setOnApplyWindowInsetsListener(rootDock) { v, insets ->
+            navBottomInsetPx = insets.getInsets(WindowInsetsCompat.Type.navigationBars()).bottom
+            val chinPx = SoftGlassStyle.dp(this, prefs.bottomChinDp.toFloat())
+            v.setPadding(0, 0, 0, maxOf(chinPx, navBottomInsetPx + SoftGlassStyle.dp(this, 10f)))
+            insets
         }
 
         topRimView = View(this).apply {
@@ -190,8 +203,15 @@ class VniGlassImeService : InputMethodService() {
 
     private fun applyWindowBlurAndTheme() {
         rootDock.background = SoftGlassStyle.dockBackground(prefs)
+        val chinPx = SoftGlassStyle.dp(this, prefs.bottomChinDp.toFloat())
+        rootDock.setPadding(0, 0, 0, maxOf(chinPx, navBottomInsetPx + SoftGlassStyle.dp(this, 10f)))
         topRimView.visibility = if (prefs.softScatter) View.VISIBLE else View.GONE
         topRimView.background = SoftGlassStyle.prismaticTopRim(prefs)
+        val iconTint = ColorStateList.valueOf(SoftGlassStyle.textColor(prefs))
+        toolbarIconViews.forEach { it.imageTintList = iconTint }
+        micPillView?.background = SoftGlassStyle.keyDrawable(this, prefs).apply {
+            cornerRadius = SoftGlassStyle.dp(this@VniGlassImeService, 20f).toFloat()
+        }
 
         window?.window?.let { w ->
             w.setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
@@ -212,16 +232,17 @@ class VniGlassImeService : InputMethodService() {
     // Monochrome Toolbar (Mic/Haptic, Theme, Settings, Clip, <I>, Emoji right)
     // ---------------------------------------------------------
     private fun buildToolbar(): LinearLayout {
+        toolbarIconViews.clear()
         val bar = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
             setPadding(
-                SoftGlassStyle.dp(context, 8f),
-                SoftGlassStyle.dp(context, 4f),
-                SoftGlassStyle.dp(context, 8f),
-                SoftGlassStyle.dp(context, 4f)
+                SoftGlassStyle.dp(context, 10f),
+                SoftGlassStyle.dp(context, 6f),
+                SoftGlassStyle.dp(context, 10f),
+                SoftGlassStyle.dp(context, 6f)
             )
-            minimumHeight = SoftGlassStyle.dp(context, 42f)
+            minimumHeight = SoftGlassStyle.dp(context, 48f)
         }
 
         toolbarIconsRow = LinearLayout(this).apply {
@@ -230,43 +251,68 @@ class VniGlassImeService : InputMethodService() {
             layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
         }
 
-        fun makeIconBtn(label: String, isPill: Boolean = false, onClick: () -> Unit): TextView {
-            return TextView(this).apply {
-                text = label
-                gravity = Gravity.CENTER
-                setTextSize(TypedValue.COMPLEX_UNIT_SP, 16f)
-                setTextColor(SoftGlassStyle.textColor(prefs))
-                val size = SoftGlassStyle.dp(context, 34f)
-                layoutParams = LinearLayout.LayoutParams(0, size, 1f)
-                if (isPill) {
-                    background = SoftGlassStyle.keyDrawable(context, prefs)
-                }
+        val tint = ColorStateList.valueOf(SoftGlassStyle.textColor(prefs))
+
+        // Left circular Mic pill (exact match to 6505.jpg & 2e764262.jpeg)
+        val pillSize = SoftGlassStyle.dp(this, 38f)
+        val micContainer = FrameLayout(this).apply {
+            layoutParams = LinearLayout.LayoutParams(pillSize, pillSize).apply {
+                marginEnd = SoftGlassStyle.dp(context, 6f)
+            }
+            background = SoftGlassStyle.keyDrawable(context, prefs).apply {
+                cornerRadius = (pillSize / 2f)
+            }
+            setOnClickListener {
+                performHaptic(this)
+                prefs.hapticEnabled = !prefs.hapticEnabled
+            }
+        }
+        val micImg = ImageView(this).apply {
+            setImageResource(R.drawable.ic_tb_mic)
+            imageTintList = tint
+            val s = SoftGlassStyle.dp(context, 20f)
+            layoutParams = FrameLayout.LayoutParams(s, s, Gravity.CENTER)
+        }
+        toolbarIconViews.add(micImg)
+        micContainer.addView(micImg)
+        micPillView = micContainer
+        toolbarIconsRow.addView(micContainer)
+
+        fun makeVectorBtn(resId: Int, onClick: () -> Unit): FrameLayout {
+            val wrap = FrameLayout(this).apply {
+                layoutParams = LinearLayout.LayoutParams(0, SoftGlassStyle.dp(context, 38f), 1f)
                 setOnClickListener {
                     performHaptic(this)
                     onClick()
                 }
             }
+            val iv = ImageView(this).apply {
+                setImageResource(resId)
+                imageTintList = tint
+                val s = SoftGlassStyle.dp(context, 21f)
+                layoutParams = FrameLayout.LayoutParams(s, s, Gravity.CENTER)
+            }
+            toolbarIconViews.add(iv)
+            wrap.addView(iv)
+            return wrap
         }
 
-        toolbarIconsRow.addView(makeIconBtn("🎙", isPill = true) {
-            prefs.hapticEnabled = !prefs.hapticEnabled
-        })
-        toolbarIconsRow.addView(makeIconBtn("👕") {
+        toolbarIconsRow.addView(makeVectorBtn(R.drawable.ic_tb_theme) {
             prefs.darkTheme = !prefs.darkTheme
             applyWindowBlurAndTheme()
             rebuildKeyboardRows()
             if (textEditMode) buildTextEditPanel()
         })
-        toolbarIconsRow.addView(makeIconBtn("⚙") {
+        toolbarIconsRow.addView(makeVectorBtn(R.drawable.ic_tb_settings) {
             val intent = Intent(this, SettingsActivity::class.java).apply {
                 addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
             }
             startActivity(intent)
         })
-        toolbarIconsRow.addView(makeIconBtn("📄") {
+        toolbarIconsRow.addView(makeVectorBtn(R.drawable.ic_tb_clipboard) {
             toggleSubPanel("clip")
         })
-        toolbarIconsRow.addView(makeIconBtn("‹I›") {
+        toolbarIconsRow.addView(makeVectorBtn(R.drawable.ic_tb_textedit) {
             setTextEditMode(!textEditMode)
         })
 
@@ -283,7 +329,7 @@ class VniGlassImeService : InputMethodService() {
             setTextColor(SoftGlassStyle.textColor(prefs))
             layoutParams = LinearLayout.LayoutParams(
                 SoftGlassStyle.dp(context, 28f),
-                SoftGlassStyle.dp(context, 32f)
+                SoftGlassStyle.dp(context, 34f)
             )
             setOnClickListener {
                 toolbarIconsRow.visibility = View.VISIBLE
@@ -298,24 +344,26 @@ class VniGlassImeService : InputMethodService() {
         suggestionWrap.addView(backBtn)
         suggestionWrap.addView(suggestionStrip)
 
-        val emojiBtn = TextView(this).apply {
-            text = "☺"
-            gravity = Gravity.CENTER
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 20f)
-            setTextColor(SoftGlassStyle.textColor(prefs))
-            layoutParams = LinearLayout.LayoutParams(
-                SoftGlassStyle.dp(context, 38f),
-                SoftGlassStyle.dp(context, 34f)
-            )
+        // Far right: Monochrome outline Emoji icon
+        val emojiWrap = FrameLayout(this).apply {
+            layoutParams = LinearLayout.LayoutParams(SoftGlassStyle.dp(context, 40f), SoftGlassStyle.dp(context, 38f))
             setOnClickListener {
                 performHaptic(this)
                 toggleSubPanel("emoji")
             }
         }
+        val emojiImg = ImageView(this).apply {
+            setImageResource(R.drawable.ic_tb_emoji)
+            imageTintList = tint
+            val s = SoftGlassStyle.dp(context, 22f)
+            layoutParams = FrameLayout.LayoutParams(s, s, Gravity.CENTER)
+        }
+        toolbarIconViews.add(emojiImg)
+        emojiWrap.addView(emojiImg)
 
         bar.addView(toolbarIconsRow)
         bar.addView(suggestionWrap)
-        bar.addView(emojiBtn)
+        bar.addView(emojiWrap)
         return bar
     }
 
@@ -534,10 +582,10 @@ class VniGlassImeService : InputMethodService() {
     private fun rebuildKeyboardRows() {
         keyboardRowsContainer.removeAllViews()
         val scale = prefs.keySizePct / 100f
-        val keyH = SoftGlassStyle.dp(this, 44f * scale)
-        val numH = SoftGlassStyle.dp(this, 36f * scale)
-        val gap = SoftGlassStyle.dp(this, (4f * scale).coerceAtLeast(3f))
-        val rowGap = SoftGlassStyle.dp(this, (6f * scale).coerceAtLeast(4f))
+        val keyH = SoftGlassStyle.dp(this, 48f * scale)
+        val numH = SoftGlassStyle.dp(this, 41f * scale)
+        val gap = SoftGlassStyle.dp(this, (4.5f * scale).coerceAtLeast(3f))
+        val rowGap = SoftGlassStyle.dp(this, (8f * scale).coerceAtLeast(5f))
 
         if (prefs.numberRow && layoutMode == LayoutMode.ALPHA) {
             val row = makeRow(rowGap)

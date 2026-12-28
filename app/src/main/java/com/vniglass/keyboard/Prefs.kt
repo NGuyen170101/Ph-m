@@ -58,4 +58,8 @@ class Prefs(context: Context) {
     var hapticEnabled: Boolean
         get() = sp.getBoolean("haptic_enabled", true)
         set(v) = sp.edit().putBoolean("haptic_enabled", v).apply()
+
+    var bottomChinDp: Int
+        get() = sp.getInt("bottom_chin_dp", 46) // Lifts keyboard cleanly above gesture bar like Laban Key
+        set(v) = sp.edit().putInt("bottom_chin_dp", v.coerceIn(0, 80)).apply()
 }

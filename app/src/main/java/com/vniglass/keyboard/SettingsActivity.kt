@@ -103,6 +103,7 @@ class SettingsActivity : AppCompatActivity() {
         addSlider("Độ đục nền kính", 45, 95, prefs.glassOpacity, "%") { prefs.glassOpacity = it }
         addSlider("Độ nổi phím bấm", 60, 100, prefs.keyOpacity, "%") { prefs.keyOpacity = it }
         addSlider("Kích cỡ nút bấm", 82, 122, prefs.keySizePct, "%") { prefs.keySizePct = it }
+        addSlider("Độ nâng bàn phím (Đệm đáy)", 0, 72, prefs.bottomChinDp, "dp") { prefs.bottomChinDp = it }
         addSlider("Độ trễ trượt chọn đè phím", 40, 200, prefs.lpSlideDelayMs, "ms") { prefs.lpSlideDelayMs = it }
 
         addToggle("Tông kính Tối (Dark Soft Glass)", prefs.darkTheme) { prefs.darkTheme = it }
