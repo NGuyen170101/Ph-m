@@ -431,6 +431,7 @@ class VniGlassImeService : InputMethodService() {
 
     override fun onStartInputView(info: EditorInfo?, restarting: Boolean) {
         super.onStartInputView(info, restarting)
+        PredictionEngine.ensureLoaded(this)
         composingWord.setLength(0)
         clearAllPointers()
         val sig = computeVisualSignature()
@@ -482,9 +483,7 @@ class VniGlassImeService : InputMethodService() {
         topRimView.background = SoftGlassStyle.prismaticTopRim(this, prefs)
         val iconTint = ColorStateList.valueOf(SoftGlassStyle.textColor(this, prefs))
         toolbarIconViews.forEach { it.imageTintList = iconTint }
-        micPillView?.background = SoftGlassStyle.keyDrawable(this, prefs).apply {
-            cornerRadius = SoftGlassStyle.dp(this@VniGlassImeService, 20f).toFloat()
-        }
+        micPillView?.background = SoftGlassStyle.pillDrawable(this, prefs)
         previewOverlay.setTextColor(SoftGlassStyle.textColor(this, prefs))
         previewOverlay.background = SoftGlassStyle.popupDrawable(this, prefs)
 
@@ -930,9 +929,7 @@ class VniGlassImeService : InputMethodService() {
             layoutParams = LinearLayout.LayoutParams(pillSize, pillSize).apply {
                 marginEnd = SoftGlassStyle.dp(context, 6f)
             }
-            background = SoftGlassStyle.keyDrawable(context, prefs).apply {
-                cornerRadius = (pillSize / 2f)
-            }
+            background = SoftGlassStyle.pillDrawable(context, prefs)
             setOnClickListener {
                 prefs.hapticEnabled = !prefs.hapticEnabled
                 HapticHelper.tap(this, this@VniGlassImeService, prefs, force = prefs.hapticEnabled)
@@ -1846,6 +1843,27 @@ class VniGlassImeService : InputMethodService() {
         mainHandler.postDelayed(sugDebounceRunnable!!, 50L)
     }
 
+    private val trailingWordRegex = Regex("([A-Za-zÀ-ỹ]+)$")
+
+    /**
+     * Re-attaches the word immediately before the cursor into composingWord so the user can
+     * backspace past a space (or tap at the end of a word) and immediately add VNI tones/diacritics.
+     */
+    private fun rehydrateWordBeforeCursor(ic: android.view.inputmethod.InputConnection): Boolean {
+        val before = ic.getTextBeforeCursor(32, 0)?.toString().orEmpty()
+        if (before.isEmpty()) return false
+        val match = trailingWordRegex.find(before) ?: return false
+        val word = match.groupValues[1]
+        if (word.isEmpty() || word.length > 24) return false
+        ic.beginBatchEdit()
+        ic.deleteSurroundingText(word.length, 0)
+        composingWord.setLength(0)
+        composingWord.append(word)
+        ic.setComposingText(word, 1)
+        ic.endBatchEdit()
+        return true
+    }
+
     private fun commitTypedChar(raw: String) {
         val ic = currentInputConnection ?: return
         val ch = raw.firstOrNull() ?: return
@@ -1853,9 +1871,14 @@ class VniGlassImeService : InputMethodService() {
         if (raw.length == 1 && ch in " .,!?;:") {
             val word = composingWord.toString()
             if (word.isNotEmpty()) {
+                val prevBefore = getPreviousWordBeforeSpace()
                 val expanded = if (isVietnamese && prefs.macrosEnabled) VniEngine.expandMacro(word) else null
+                val finalWord = expanded ?: word
                 composingWord.setLength(0)
-                ic.commitText((expanded ?: word) + raw, 1)
+                ic.commitText(finalWord + raw, 1)
+                if (prefs.predictionEnabled) {
+                    PredictionEngine.learn(this, finalWord, prevBefore)
+                }
             } else {
                 ic.commitText(raw, 1)
             }
@@ -1867,6 +1890,9 @@ class VniGlassImeService : InputMethodService() {
             (ch.isLetter() || (isVietnamese && ch.isDigit()) || (!isVietnamese && ch == '\''))
         ) {
             if (isVietnamese) {
+                if (composingWord.isEmpty()) {
+                    rehydrateWordBeforeCursor(ic)
+                }
                 if (ch.isDigit() && composingWord.isEmpty()) {
                     ic.commitText(raw, 1)
                 } else {
@@ -1877,6 +1903,9 @@ class VniGlassImeService : InputMethodService() {
                 }
             } else {
                 // English composing buffer: powers instant English predictions & next-word suggestions
+                if (composingWord.isEmpty() && ch.isLetter()) {
+                    rehydrateWordBeforeCursor(ic)
+                }
                 composingWord.append(ch)
                 ic.setComposingText(composingWord.toString(), 1)
             }
@@ -1912,8 +1941,17 @@ class VniGlassImeService : InputMethodService() {
             scheduleSuggestionsUpdate()
             return
         }
-        ic.sendKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_DEL))
-        ic.sendKeyEvent(KeyEvent(KeyEvent.ACTION_UP, KeyEvent.KEYCODE_DEL))
+        // Synchronously delete 1 char before cursor (e.g. space), then immediately re-attach
+        // the preceding word into composingWord so VNI tone keys work right away!
+        val before = ic.getTextBeforeCursor(2, 0)?.toString().orEmpty()
+        if (before.isNotEmpty()) {
+            val delLen = if (before.length >= 2 && Character.isSurrogatePair(before[before.length - 2], before[before.length - 1])) 2 else 1
+            ic.deleteSurroundingText(delLen, 0)
+            rehydrateWordBeforeCursor(ic)
+        } else {
+            ic.sendKeyEvent(KeyEvent(KeyEvent.ACTION_DOWN, KeyEvent.KEYCODE_DEL))
+            ic.sendKeyEvent(KeyEvent(KeyEvent.ACTION_UP, KeyEvent.KEYCODE_DEL))
+        }
         scheduleSuggestionsUpdate()
     }
 

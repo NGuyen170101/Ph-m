@@ -26,7 +26,7 @@ object SoftGlassStyle {
             if (prefs.floatingGlassMode) {
                 setStroke(
                     dp(ctx, 1f).coerceAtLeast(1),
-                    if (isDark) Color.argb(72, 255, 255, 255) else Color.argb(180, 255, 255, 255)
+                    if (isDark) Color.argb(56, 255, 255, 255) else Color.argb(150, 255, 255, 255)
                 )
             }
         }
@@ -73,123 +73,187 @@ object SoftGlassStyle {
         return GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT, colors)
     }
 
+    /**
+     * Borderless floating frosted-glass key:
+     * - No harsh stroke border; uses a soft bottom drop shadow for 3D elevation.
+     * - Semi-translucent lighter frost fill so live background blur diffuses softly through each key.
+     * - Subtle top inner light sheen for tactile HyperOS 4 glass depth.
+     */
+    private fun buildShadowGlassKey(
+        ctx: Context,
+        radius: Float,
+        bodyColors: IntArray,
+        shadowColor: Int,
+        sheenTopAlpha: Int,
+        isPressed: Boolean
+    ): Drawable {
+        val shadowOffset = if (isPressed) dp(ctx, 0.8f).coerceAtLeast(1) else dp(ctx, 2.2f).coerceAtLeast(2)
+
+        val shadowLayer = GradientDrawable().apply {
+            setColor(shadowColor)
+            cornerRadius = radius
+        }
+        val bodyLayer = GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, bodyColors).apply {
+            cornerRadius = radius
+        }
+        val sheenLayer = GradientDrawable(
+            GradientDrawable.Orientation.TOP_BOTTOM,
+            intArrayOf(
+                Color.argb(sheenTopAlpha, 255, 255, 255),
+                Color.argb(0, 255, 255, 255)
+            )
+        ).apply {
+            cornerRadius = radius
+        }
+
+        return LayerDrawable(arrayOf(shadowLayer, bodyLayer, sheenLayer)).apply {
+            // Shadow sits slightly below key face
+            setLayerInset(0, 0, shadowOffset, 0, 0)
+            // Key face & soft top sheen float above shadow (depresses smoothly on press)
+            val topShift = if (isPressed) dp(ctx, 1f).coerceAtLeast(1) else 0
+            setLayerInset(1, 0, topShift, 0, shadowOffset)
+            setLayerInset(2, 0, topShift, 0, shadowOffset + dp(ctx, 14f))
+        }
+    }
+
     fun keyDrawable(
         ctx: Context,
         prefs: Prefs,
         isFn: Boolean = false,
         isAccent: Boolean = false,
         isPressed: Boolean = false
-    ): GradientDrawable {
+    ): Drawable {
         val isDark = prefs.isDarkActive(ctx)
         val radius = dp(ctx, 11f).toFloat()
-        val kAlpha = (prefs.keyOpacity * 255 / 100).coerceIn(140, 255)
-        val strokeW = dp(ctx, 1f).coerceAtLeast(1)
+        // Translucent frosted key alpha (lighter & airier than opaque cards so live blur shines softly through)
+        val userScale = (prefs.keyOpacity / 100f).coerceIn(0.55f, 1.0f)
 
         if (isAccent) {
             val colors = if (isPressed) {
-                intArrayOf(Color.parseColor("#3B82F6"), Color.parseColor("#1D4ED8"))
+                intArrayOf(Color.argb(235, 59, 130, 246), Color.argb(225, 29, 78, 216))
             } else {
-                intArrayOf(Color.parseColor("#5298FF"), Color.parseColor("#2563EB"))
+                intArrayOf(Color.argb(225, 82, 152, 255), Color.argb(215, 37, 99, 235))
             }
-            return GradientDrawable(GradientDrawable.Orientation.TL_BR, colors).apply {
-                cornerRadius = radius
-                setStroke(strokeW, Color.argb(120, 255, 255, 255))
-            }
+            return buildShadowGlassKey(
+                ctx, radius, colors,
+                shadowColor = Color.argb(72, 15, 23, 42),
+                sheenTopAlpha = 64,
+                isPressed = isPressed
+            )
         }
 
         return if (isDark) {
-            // Harmonized Smoked Obsidian Glass keys: blend naturally into dark blur with crisp specular rim
             val colors = when {
                 isPressed -> intArrayOf(
-                    Color.argb(235, 72, 108, 168),
-                    Color.argb(225, 48, 76, 132)
+                    Color.argb(215, 76, 118, 184),
+                    Color.argb(200, 52, 84, 146)
                 )
                 isFn -> intArrayOf(
-                    Color.argb((kAlpha * 0.72f).toInt(), 30, 36, 50),
-                    Color.argb((kAlpha * 0.65f).toInt(), 22, 27, 39)
+                    Color.argb((125 * userScale).toInt().coerceIn(72, 150), 42, 50, 68),
+                    Color.argb((108 * userScale).toInt().coerceIn(62, 132), 30, 37, 52)
                 )
                 else -> intArrayOf(
-                    Color.argb((kAlpha * 0.88f).toInt().coerceAtLeast(165), 44, 52, 70),
-                    Color.argb((kAlpha * 0.82f).toInt().coerceAtLeast(150), 32, 39, 54)
+                    Color.argb((168 * userScale).toInt().coerceIn(96, 195), 62, 72, 94),
+                    Color.argb((148 * userScale).toInt().coerceIn(84, 175), 46, 54, 74)
                 )
             }
-            val rimAlpha = when {
-                isPressed && prefs.softScatter -> 180
-                isFn -> 36
-                else -> 58
-            }
-            GradientDrawable(GradientDrawable.Orientation.TL_BR, colors).apply {
-                cornerRadius = radius
-                setStroke(strokeW, Color.argb(rimAlpha, 255, 255, 255))
-            }
+            buildShadowGlassKey(
+                ctx, radius, colors,
+                shadowColor = Color.argb(if (isPressed) 55 else 115, 3, 7, 18),
+                sheenTopAlpha = if (isPressed) 48 else 32,
+                isPressed = isPressed
+            )
         } else {
             val colors = when {
                 isPressed -> intArrayOf(
-                    Color.argb(252, 219, 234, 254),
-                    Color.argb(246, 191, 219, 254)
+                    Color.argb(230, 214, 231, 255),
+                    Color.argb(218, 188, 216, 254)
                 )
                 isFn -> intArrayOf(
-                    Color.argb((kAlpha * 0.90f).toInt().coerceAtMost(255), 229, 236, 248),
-                    Color.argb((kAlpha * 0.84f).toInt().coerceAtMost(255), 216, 226, 242)
+                    Color.argb((178 * userScale).toInt().coerceIn(115, 205), 226, 234, 248),
+                    Color.argb((160 * userScale).toInt().coerceIn(104, 188), 212, 222, 240)
                 )
                 else -> intArrayOf(
-                    Color.argb(kAlpha.coerceAtLeast(235), 255, 255, 255),
-                    Color.argb((kAlpha * 0.96f).toInt().coerceAtLeast(226), 249, 251, 255)
+                    Color.argb((216 * userScale).toInt().coerceIn(145, 235), 255, 255, 255),
+                    Color.argb((198 * userScale).toInt().coerceIn(132, 220), 245, 249, 255)
                 )
             }
-            val strokeColor = if (isPressed && prefs.softScatter) {
-                Color.argb(185, 59, 130, 246)
-            } else {
-                Color.argb(34, 15, 23, 42)
-            }
-            GradientDrawable(GradientDrawable.Orientation.TL_BR, colors).apply {
-                cornerRadius = radius
-                setStroke(strokeW, strokeColor)
-            }
-        }
-    }
-
-    fun popupDrawable(ctx: Context, prefs: Prefs): GradientDrawable {
-        val isDark = prefs.isDarkActive(ctx)
-        val radius = dp(ctx, 16f).toFloat()
-        val colors = if (isDark) {
-            intArrayOf(Color.argb(252, 42, 50, 68), Color.argb(248, 28, 34, 48))
-        } else {
-            intArrayOf(Color.argb(254, 255, 255, 255), Color.argb(250, 244, 248, 255))
-        }
-        return GradientDrawable(GradientDrawable.Orientation.TL_BR, colors).apply {
-            cornerRadius = radius
-            setStroke(
-                dp(ctx, 1f).coerceAtLeast(1),
-                if (isDark) Color.argb(85, 255, 255, 255) else Color.argb(45, 15, 23, 42)
+            buildShadowGlassKey(
+                ctx, radius, colors,
+                shadowColor = Color.argb(if (isPressed) 26 else 48, 15, 23, 42),
+                sheenTopAlpha = if (isPressed) 95 else 115,
+                isPressed = isPressed
             )
         }
     }
 
-    fun spacebarDrawable(ctx: Context, prefs: Prefs, isPressed: Boolean = false): GradientDrawable {
+    fun pillDrawable(ctx: Context, prefs: Prefs): Drawable {
+        val isDark = prefs.isDarkActive(ctx)
+        val radius = dp(ctx, 20f).toFloat()
+        val colors = if (isDark) {
+            intArrayOf(Color.argb(165, 62, 72, 94), Color.argb(145, 46, 54, 74))
+        } else {
+            intArrayOf(Color.argb(218, 255, 255, 255), Color.argb(198, 245, 249, 255))
+        }
+        return buildShadowGlassKey(
+            ctx, radius, colors,
+            shadowColor = if (isDark) Color.argb(105, 3, 7, 18) else Color.argb(42, 15, 23, 42),
+            sheenTopAlpha = if (isDark) 32 else 110,
+            isPressed = false
+        )
+    }
+
+    fun popupDrawable(ctx: Context, prefs: Prefs): Drawable {
+        val isDark = prefs.isDarkActive(ctx)
+        val radius = dp(ctx, 16f).toFloat()
+        val colors = if (isDark) {
+            intArrayOf(Color.argb(242, 48, 58, 78), Color.argb(235, 32, 39, 55))
+        } else {
+            intArrayOf(Color.argb(246, 255, 255, 255), Color.argb(238, 244, 248, 255))
+        }
+        return buildShadowGlassKey(
+            ctx, radius, colors,
+            shadowColor = if (isDark) Color.argb(135, 2, 6, 16) else Color.argb(56, 15, 23, 42),
+            sheenTopAlpha = if (isDark) 42 else 120,
+            isPressed = false
+        )
+    }
+
+    fun spacebarDrawable(ctx: Context, prefs: Prefs, isPressed: Boolean = false): Drawable {
         val isDark = prefs.isDarkActive(ctx)
         val radius = dp(ctx, 11f).toFloat()
-        val strokeW = dp(ctx, 1.2f).coerceAtLeast(1)
+        val userScale = (prefs.keyOpacity / 100f).coerceIn(0.55f, 1.0f)
+
         return if (isDark) {
             val colors = if (isPressed) {
-                intArrayOf(Color.argb(150, 59, 130, 246), Color.argb(105, 37, 99, 235))
+                intArrayOf(Color.argb(195, 59, 130, 246), Color.argb(175, 37, 99, 235))
             } else {
-                intArrayOf(Color.argb(190, 38, 52, 82), Color.argb(175, 28, 40, 66))
+                intArrayOf(
+                    Color.argb((165 * userScale).toInt().coerceIn(95, 190), 54, 72, 108),
+                    Color.argb((145 * userScale).toInt().coerceIn(82, 170), 38, 52, 82)
+                )
             }
-            GradientDrawable(GradientDrawable.Orientation.TL_BR, colors).apply {
-                cornerRadius = radius
-                setStroke(strokeW, Color.argb(185, 96, 165, 250))
-            }
+            buildShadowGlassKey(
+                ctx, radius, colors,
+                shadowColor = Color.argb(if (isPressed) 55 else 115, 3, 7, 18),
+                sheenTopAlpha = if (isPressed) 54 else 38,
+                isPressed = isPressed
+            )
         } else {
             val colors = if (isPressed) {
-                intArrayOf(Color.argb(240, 206, 226, 255), Color.argb(228, 186, 214, 254))
+                intArrayOf(Color.argb(228, 200, 222, 255), Color.argb(214, 180, 210, 254))
             } else {
-                intArrayOf(Color.argb(232, 228, 240, 255), Color.argb(220, 214, 232, 255))
+                intArrayOf(
+                    Color.argb((212 * userScale).toInt().coerceIn(140, 230), 232, 242, 255),
+                    Color.argb((194 * userScale).toInt().coerceIn(128, 214), 218, 233, 255)
+                )
             }
-            GradientDrawable(GradientDrawable.Orientation.TL_BR, colors).apply {
-                cornerRadius = radius
-                setStroke(strokeW, Color.parseColor("#3B82F6"))
-            }
+            buildShadowGlassKey(
+                ctx, radius, colors,
+                shadowColor = Color.argb(if (isPressed) 26 else 48, 15, 23, 42),
+                sheenTopAlpha = if (isPressed) 95 else 115,
+                isPressed = isPressed
+            )
         }
     }
 
