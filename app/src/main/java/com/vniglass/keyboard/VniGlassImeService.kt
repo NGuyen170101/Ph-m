@@ -71,6 +71,11 @@ class VniGlassImeService : InputMethodService() {
     private val toolbarIconViews = mutableListOf<ImageView>()
     private var micPillView: FrameLayout? = null
     private var navBottomInsetPx: Int = 0
+    private var sideCutoutInsetPx: Int = 0
+    private var topBarView: View? = null
+
+    private fun isLandscape(): Boolean =
+        resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
 
     private val letterKeyViews = mutableListOf<Pair<String, TextView>>()
     private var shiftIconView: ImageView? = null
@@ -185,9 +190,12 @@ class VniGlassImeService : InputMethodService() {
         LiveEmojiManager.syncIfNeeded(this, prefs)
     }
 
+    override fun onEvaluateFullscreenMode(): Boolean = false
+
     override fun onConfigurationChanged(newConfig: Configuration) {
         super.onConfigurationChanged(newConfig)
         if (::rootDock.isInitialized) {
+            lastVisualSignature = 0
             applyWindowBlurAndTheme()
             rebuildKeyboardRows()
             if (textEditMode) buildTextEditPanel()
@@ -234,10 +242,12 @@ class VniGlassImeService : InputMethodService() {
             )
             setPadding(0, 0, 0, SoftGlassStyle.dp(context, prefs.bottomChinDp.toFloat()))
         }
-        ViewCompat.setOnApplyWindowInsetsListener(rootDock) { v, insets ->
-            navBottomInsetPx = insets.getInsets(WindowInsetsCompat.Type.navigationBars()).bottom
-            val chinPx = SoftGlassStyle.dp(this, prefs.bottomChinDp.toFloat())
-            v.setPadding(0, 0, 0, maxOf(chinPx, navBottomInsetPx + SoftGlassStyle.dp(this, 10f)))
+        ViewCompat.setOnApplyWindowInsetsListener(rootDock) { _, insets ->
+            val nav = insets.getInsets(WindowInsetsCompat.Type.navigationBars())
+            val cut = insets.getInsets(WindowInsetsCompat.Type.displayCutout())
+            navBottomInsetPx = nav.bottom
+            sideCutoutInsetPx = maxOf(cut.left, cut.right, nav.left, nav.right)
+            applyDockPadding()
             insets
         }
 
@@ -250,6 +260,7 @@ class VniGlassImeService : InputMethodService() {
         rootDock.addView(topRimView)
 
         val topBar = buildToolbar()
+        topBarView = topBar
         rootDock.addView(topBar)
 
         subPanelContainer = LinearLayout(this).apply {
@@ -356,6 +367,8 @@ class VniGlassImeService : InputMethodService() {
         h = 31 * h + (if (prefs.numberRow) 1 else 0)
         h = 31 * h + (if (prefs.highRefreshRate) 1 else 0)
         h = 31 * h + navBottomInsetPx
+        h = 31 * h + sideCutoutInsetPx
+        h = 31 * h + (if (isLandscape()) 1 else 0)
         return h
     }
 
@@ -473,12 +486,33 @@ class VniGlassImeService : InputMethodService() {
         }
     }
 
+    private fun applyDockPadding() {
+        val land = isLandscape()
+        val bottomPad = if (land) {
+            maxOf(navBottomInsetPx, SoftGlassStyle.dp(this, 4f))
+        } else {
+            val chinPx = SoftGlassStyle.dp(this, prefs.bottomChinDp.toFloat())
+            maxOf(chinPx, navBottomInsetPx + SoftGlassStyle.dp(this, 10f))
+        }
+        val sidePad = if (land) {
+            maxOf(sideCutoutInsetPx + SoftGlassStyle.dp(this, 8f), SoftGlassStyle.dp(this, 36f))
+        } else {
+            SoftGlassStyle.dp(this, if (prefs.floatingGlassMode) 8f else 4f)
+        }
+        rootDock.setPadding(sidePad, 0, sidePad, bottomPad)
+        topBarView?.let { tb ->
+            val targetH = SoftGlassStyle.dp(this, if (land) 34f else 46f)
+            if (tb.layoutParams != null && tb.layoutParams.height != targetH) {
+                tb.layoutParams.height = targetH
+                tb.requestLayout()
+            }
+        }
+    }
+
     private fun applyWindowBlurAndTheme() {
         val isDark = prefs.isDarkActive(this)
         val dockBg = SoftGlassStyle.dockBackground(this, prefs)
-        val chinPx = SoftGlassStyle.dp(this, prefs.bottomChinDp.toFloat())
-        val sidePad = SoftGlassStyle.dp(this, if (prefs.floatingGlassMode) 8f else 4f)
-        rootDock.setPadding(sidePad, 0, sidePad, maxOf(chinPx, navBottomInsetPx + SoftGlassStyle.dp(this, 10f)))
+        applyDockPadding()
         topRimView.visibility = if (prefs.softScatter) View.VISIBLE else View.GONE
         topRimView.background = SoftGlassStyle.prismaticTopRim(this, prefs)
         val iconTint = ColorStateList.valueOf(SoftGlassStyle.textColor(this, prefs))
@@ -495,6 +529,11 @@ class VniGlassImeService : InputMethodService() {
             win.setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
             win.setGravity(Gravity.BOTTOM)
             win.navigationBarColor = Color.TRANSPARENT
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                win.attributes = win.attributes.apply {
+                    layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
+                }
+            }
             boostRefreshRateTemporarily()
             try {
                 WindowInsetsControllerCompat(win, win.decorView).isAppearanceLightNavigationBars = !isDark
@@ -1382,11 +1421,12 @@ class VniGlassImeService : InputMethodService() {
         cachedSpacePressedBg = SoftGlassStyle.spacebarDrawable(this, prefs, isPressed = true)
         keyboardRowsContainer.removeAllViews()
 
+        val land = isLandscape()
         val scale = prefs.keySizePct / 100f
-        val keyH = SoftGlassStyle.dp(this, 48f * scale)
-        val numH = SoftGlassStyle.dp(this, 41f * scale)
-        val gap = SoftGlassStyle.dp(this, (4.5f * scale).coerceAtLeast(3f))
-        val rowGap = SoftGlassStyle.dp(this, (8f * scale).coerceAtLeast(5f))
+        val keyH = SoftGlassStyle.dp(this, (if (land) 34f else 48f) * (if (land) scale.coerceIn(0.85f, 1.08f) else scale))
+        val numH = SoftGlassStyle.dp(this, (if (land) 28f else 41f) * (if (land) scale.coerceIn(0.85f, 1.08f) else scale))
+        val gap = SoftGlassStyle.dp(this, ((if (land) 5.5f else 4.5f) * scale).coerceAtLeast(3f))
+        val rowGap = SoftGlassStyle.dp(this, ((if (land) 4f else 8f) * scale).coerceAtLeast(3f))
 
         if (prefs.numberRow && layoutMode == LayoutMode.ALPHA) {
             val row = makeRow(rowGap)
@@ -1477,7 +1517,8 @@ class VniGlassImeService : InputMethodService() {
             text = display
             gravity = Gravity.CENTER
             setTextColor(SoftGlassStyle.textColor(context, prefs))
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, (if (isNum) 14f else 18.5f) * scale)
+            val baseSp = if (isLandscape()) (if (isNum) 12.5f else 15.5f) else (if (isNum) 14f else 18.5f)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, baseSp * scale)
             layoutParams = FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.MATCH_PARENT
