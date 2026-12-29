@@ -4,7 +4,7 @@ plugins {
 }
 
 val ciRunNumber = System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull()
-val computedVersionCode = if (ciRunNumber != null) 28 + ciRunNumber else 28
+val computedVersionCode = if (ciRunNumber != null) 29 + ciRunNumber else 29
 val computedVersionName = if (ciRunNumber != null) "1.4.$ciRunNumber" else "1.4.0"
 
 android {

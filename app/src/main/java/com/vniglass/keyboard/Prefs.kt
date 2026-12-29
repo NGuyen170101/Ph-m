@@ -9,13 +9,13 @@ class Prefs(context: Context) {
         context.getSharedPreferences("vni_glass_prefs", Context.MODE_PRIVATE)
 
     var blurRadius: Int
-        get() = sp.getInt("blur_radius", 36)
-        set(v) = sp.edit().putInt("blur_radius", v.coerceIn(0, 80)).apply()
+        get() = sp.getInt("blur_radius_v2", 18)
+        set(v) = sp.edit().putInt("blur_radius_v2", v.coerceIn(0, 80)).apply()
 
-    // Backdrop scrim opacity (72% gives a calm distraction-blocking cushion while showing smooth blur)
+    // Backdrop scrim opacity (78% gives a calm 2D frosted cushion with subtle blur)
     var glassOpacity: Int
-        get() = sp.getInt("glass_opacity", 72)
-        set(v) = sp.edit().putInt("glass_opacity", v.coerceIn(30, 95)).apply()
+        get() = sp.getInt("glass_opacity_v2", 78)
+        set(v) = sp.edit().putInt("glass_opacity_v2", v.coerceIn(30, 95)).apply()
 
     var keyOpacity: Int
         get() = sp.getInt("key_opacity", 88)

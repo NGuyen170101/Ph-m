@@ -87,7 +87,8 @@ object SoftGlassStyle {
         sheenTopAlpha: Int,
         isPressed: Boolean
     ): Drawable {
-        val shadowOffset = if (isPressed) dp(ctx, 0.8f).coerceAtLeast(1) else dp(ctx, 2.2f).coerceAtLeast(2)
+        // Ultra-subtle 1dp 2D contact shadow — crisp flat-2D feel without heavy 3D bevel
+        val shadowOffset = if (isPressed) 0 else dp(ctx, 1f).coerceAtLeast(1)
 
         val shadowLayer = GradientDrawable().apply {
             setColor(shadowColor)
@@ -107,12 +108,10 @@ object SoftGlassStyle {
         }
 
         return LayerDrawable(arrayOf(shadowLayer, bodyLayer, sheenLayer)).apply {
-            // Shadow sits slightly below key face
             setLayerInset(0, 0, shadowOffset, 0, 0)
-            // Key face & soft top sheen float above shadow (depresses smoothly on press)
-            val topShift = if (isPressed) dp(ctx, 1f).coerceAtLeast(1) else 0
+            val topShift = if (isPressed) dp(ctx, 0.5f).coerceAtLeast(1) else 0
             setLayerInset(1, 0, topShift, 0, shadowOffset)
-            setLayerInset(2, 0, topShift, 0, shadowOffset + dp(ctx, 14f))
+            setLayerInset(2, 0, topShift, 0, shadowOffset + dp(ctx, 18f))
         }
     }
 
@@ -136,8 +135,8 @@ object SoftGlassStyle {
             }
             return buildShadowGlassKey(
                 ctx, radius, colors,
-                shadowColor = Color.argb(72, 15, 23, 42),
-                sheenTopAlpha = 64,
+                shadowColor = Color.argb(38, 15, 23, 42),
+                sheenTopAlpha = 22,
                 isPressed = isPressed
             )
         }
@@ -159,8 +158,8 @@ object SoftGlassStyle {
             }
             buildShadowGlassKey(
                 ctx, radius, colors,
-                shadowColor = Color.argb(if (isPressed) 55 else 115, 3, 7, 18),
-                sheenTopAlpha = if (isPressed) 48 else 32,
+                shadowColor = Color.argb(if (isPressed) 20 else 56, 3, 7, 18),
+                sheenTopAlpha = if (isPressed) 22 else 14,
                 isPressed = isPressed
             )
         } else {
@@ -180,8 +179,8 @@ object SoftGlassStyle {
             }
             buildShadowGlassKey(
                 ctx, radius, colors,
-                shadowColor = Color.argb(if (isPressed) 26 else 48, 15, 23, 42),
-                sheenTopAlpha = if (isPressed) 95 else 115,
+                shadowColor = Color.argb(if (isPressed) 10 else 24, 15, 23, 42),
+                sheenTopAlpha = if (isPressed) 32 else 42,
                 isPressed = isPressed
             )
         }
@@ -197,8 +196,8 @@ object SoftGlassStyle {
         }
         return buildShadowGlassKey(
             ctx, radius, colors,
-            shadowColor = if (isDark) Color.argb(105, 3, 7, 18) else Color.argb(42, 15, 23, 42),
-            sheenTopAlpha = if (isDark) 32 else 110,
+            shadowColor = if (isDark) Color.argb(52, 3, 7, 18) else Color.argb(22, 15, 23, 42),
+            sheenTopAlpha = if (isDark) 14 else 40,
             isPressed = false
         )
     }
@@ -235,8 +234,8 @@ object SoftGlassStyle {
             }
             buildShadowGlassKey(
                 ctx, radius, colors,
-                shadowColor = Color.argb(if (isPressed) 55 else 115, 3, 7, 18),
-                sheenTopAlpha = if (isPressed) 54 else 38,
+                shadowColor = Color.argb(if (isPressed) 20 else 56, 3, 7, 18),
+                sheenTopAlpha = if (isPressed) 24 else 16,
                 isPressed = isPressed
             )
         } else {
