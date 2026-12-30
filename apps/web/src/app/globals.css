@@ -1,0 +1,2525 @@
+@import '../styles/nlaws-design-system.css';
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --nlaws-navy-950: #0a101f;
+  --nlaws-navy-900: #0f172a;
+  --nlaws-navy-800: #1e3a8a;
+  --nlaws-navy-700: #1d4ed8;
+  --nlaws-navy-50: #eff4ff;
+  --nlaws-bg: #f6f8fc;
+  --nlaws-surface: #ffffff;
+  --nlaws-surface-soft: #eef4fd;
+  --nlaws-border: rgba(15, 23, 42, 0.08);
+  --nlaws-ink: #0f172a;
+  --nlaws-ink-muted: #64748b;
+  --nlaws-accent: #1d4ed8;
+  /* Animate UI–inspired spring physics tokens (v203.22) */
+  --nlaws-spring-pill: cubic-bezier(0.32, 1.24, 0.42, 1);
+  --nlaws-spring-tabs: cubic-bezier(0.32, 1.22, 0.42, 1);
+  --nlaws-spring-snappy: cubic-bezier(0.28, 1.26, 0.44, 1);
+  --nlaws-ease-focus: cubic-bezier(0.22, 1, 0.36, 1);
+  /* Advanced Blur & Smooth Motion System Tokens (N-MDS v2 Soft Glass 2026) */
+  --blur-subtle: 8px;
+  --blur-medium: 14px;
+  --blur-strong: 20px;
+  --blur-overlay-bg: rgba(15, 23, 42, 0.35);
+  --blur-glass-bg: rgba(255, 255, 255, 0.84);
+  --blur-glass-header: rgba(255, 255, 255, 0.86);
+  --motion-fast: 180ms;
+  --motion-normal: 240ms;
+  --motion-slow: 300ms;
+}
+
+@supports (transition-timing-function: linear(0, 1)) {
+  :root {
+    /* True CSS spring curves matching stiffness: 300/500, damping: 30/40 */
+    --nlaws-spring-tabs: linear(
+      0, 0.009, 0.035 2.1%, 0.141 4.4%, 0.723 12.9%, 0.938 16.7%, 1.017,
+      1.041 21.2%, 1.049 23.1%, 1.036 27.6%, 1.005 36.1%, 0.996 42.1%, 1
+    );
+    --nlaws-spring-snappy: linear(
+      0, 0.012, 0.048 2%, 0.194 4.2%, 0.785 11.4%, 0.964 15.1%, 1.022 18.8%,
+      1.025 21.3%, 1.004 31.2%, 0.999 40%, 1
+    );
+  }
+}
+
+html.dark {
+  color-scheme: dark;
+  --nlaws-bg: #0b1120;
+  --nlaws-surface: #131c31;
+  --nlaws-surface-soft: #18233c;
+  --nlaws-border: rgba(255, 255, 255, 0.08);
+  --nlaws-ink: #f8fafc;
+  --nlaws-ink-muted: #94a3b8;
+  --nlaws-accent: #60a5fa;
+  --blur-overlay-bg: rgba(2, 6, 23, 0.55);
+  --blur-glass-bg: rgba(15, 23, 42, 0.84);
+  --blur-glass-header: rgba(11, 17, 32, 0.86);
+}
+
+/* Full-screen Overlay Backdrop — Crisp dim only (NO full-screen blur) */
+.nlaws-blur-overlay {
+  background-color: rgba(15, 23, 42, 0.35);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+html.dark .nlaws-blur-overlay {
+  background-color: rgba(2, 6, 23, 0.55);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+
+/* Scoped Frosted Glass Panel for Popups / Modals / Sheets / Popovers / Tooltips */
+.nlaws-glass-panel {
+  background-color: rgba(255, 255, 255, 0.84);
+  -webkit-backdrop-filter: blur(16px) saturate(160%);
+  backdrop-filter: blur(16px) saturate(160%);
+  border: 1px solid rgba(255, 255, 255, 0.6);
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.14);
+}
+
+html.dark .nlaws-glass-panel {
+  background-color: rgba(15, 23, 42, 0.84);
+  border-color: rgba(148, 163, 184, 0.22);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.34);
+}
+
+.nlaws-glass-header {
+  background-color: rgba(255, 255, 255, 0.86);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+  transform: translateZ(0);
+}
+
+html.dark .nlaws-glass-header {
+  background-color: rgba(11, 17, 32, 0.86);
+}
+
+@layer base {
+  html,
+  body {
+    overscroll-behavior-y: contain;
+  }
+
+  html {
+    font-family: var(--font-be-vietnam), system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    color: var(--nlaws-ink);
+    background-color: var(--nlaws-bg);
+  }
+
+  body {
+    background-color: var(--nlaws-bg);
+    color: var(--nlaws-ink);
+  }
+
+  /* Chống rớt 1 từ lẻ (orphan word) & tối ưu nhịp đọc tiếng Việt toàn hệ thống */
+  h1,
+  h2,
+  h3,
+  h4 {
+    text-wrap: balance;
+  }
+
+  p,
+  li,
+  blockquote {
+    text-wrap: pretty;
+    overflow-wrap: break-word;
+  }
+
+  a,
+  input,
+  select,
+  textarea {
+    transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease, box-shadow 160ms ease;
+  }
+
+  button {
+    transition:
+      transform var(--nmds-dur-press, 250ms) var(--nlaws-spring-snappy, cubic-bezier(0.28, 1.26, 0.44, 1)),
+      background-color 150ms ease,
+      border-color 150ms ease,
+      color 150ms ease,
+      box-shadow 180ms ease,
+      opacity 150ms ease;
+  }
+
+  button:active:not(:disabled) {
+    transform: scale3d(0.965, 0.965, 1);
+  }
+
+  [role="switch"] > span {
+    transition-timing-function: var(--nlaws-spring-snappy, cubic-bezier(0.28, 1.26, 0.44, 1));
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    button,
+    a {
+      transition: none !important;
+    }
+    button:active:not(:disabled) {
+      transform: none !important;
+    }
+  }
+
+  input:focus-visible,
+  select:focus-visible,
+  textarea:focus-visible,
+  button:focus-visible {
+    outline: 2px solid #2563eb;
+    outline-offset: 1px;
+  }
+}
+
+/* ============================================================================
+   MODERN MICRO-INTERACTIONS & POPUP ANIMATIONS
+   ============================================================================ */
+@keyframes nlawsFadeUp {
+  0% {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes nlawsBackdropIn {
+  0% {
+    background-color: rgba(15, 23, 42, 0);
+  }
+  100% {
+    background-color: rgba(15, 23, 42, 0.35);
+  }
+}
+
+@keyframes nlawsBackdropInDark {
+  0% {
+    background-color: rgba(2, 6, 23, 0);
+  }
+  100% {
+    background-color: rgba(2, 6, 23, 0.55);
+  }
+}
+
+@keyframes nlawsModalPop {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 8px, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes nlawsPopoverIn {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, -6px, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes nlawsPopoverUpIn {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 8px, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes nlawsPopoverUpOut {
+  0% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(0, 6px, 0);
+  }
+}
+
+@keyframes nlawsDrawerLeft {
+  0% {
+    opacity: 0.7;
+    transform: translate3d(-100%, 0, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes nlawsToastSlide {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 8px, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+/* Khóa triệt để Pull-to-Refresh của trình duyệt di động khi mở Modal / Sheet cuộn bên trong */
+html.nlaws-modal-locked,
+html.nlaws-modal-locked body {
+  overscroll-behavior: none !important;
+  overscroll-behavior-y: none !important;
+  overflow: hidden !important;
+}
+
+.nlaws-scroll-pane {
+  -webkit-overflow-scrolling: touch;
+}
+
+.nlaws-tab-enter {
+  animation: nlawsFadeUp 150ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* CRITICAL: Animate background-color (NOT opacity/will-change: opacity) so the wrapper NEVER creates a Backdrop Root that breaks child backdrop-filter blur! */
+.nlaws-backdrop-enter {
+  animation: nlawsBackdropIn 160ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+html.dark .nlaws-backdrop-enter {
+  animation: nlawsBackdropInDark 160ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.nlaws-modal-enter {
+  animation: nlawsModalPop 160ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes nlawsPickerModalIn {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 8px, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes nlawsPickerModalOut {
+  0% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(0, 8px, 0);
+  }
+}
+
+.nlaws-picker-backdrop-enter {
+  animation: nlawsBackdropIn 160ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+html.dark .nlaws-picker-backdrop-enter {
+  animation: nlawsBackdropInDark 160ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.nlaws-picker-backdrop-exit {
+  animation: nlawsBackdropOut 140ms cubic-bezier(0.4, 0, 1, 1) forwards;
+}
+
+html.dark .nlaws-picker-backdrop-exit {
+  animation: nlawsBackdropOutDark 140ms cubic-bezier(0.4, 0, 1, 1) forwards;
+}
+
+.nlaws-picker-modal-enter {
+  animation: nlawsPickerModalIn 160ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.nlaws-picker-modal-exit {
+  animation: nlawsPickerModalOut 140ms cubic-bezier(0.4, 0, 1, 1) forwards;
+}
+
+.nlaws-popover-enter {
+  animation: nlawsPopoverIn 160ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.nlaws-popover-up-enter {
+  animation: nlawsPopoverUpIn 160ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.nlaws-drawer-enter {
+  animation: nlawsDrawerLeft 180ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.nlaws-toast-enter {
+  animation: nlawsToastSlide 160ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.nlaws-card-hover {
+  transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 200ms ease, border-color 200ms ease;
+}
+
+.nlaws-card-hover:hover {
+  box-shadow: 0 10px 26px -8px rgba(15, 23, 42, 0.12), 0 4px 10px -4px rgba(15, 23, 42, 0.05);
+}
+
+html.dark .nlaws-card-hover:hover {
+  box-shadow: 0 14px 32px -8px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(96, 165, 250, 0.18);
+}
+
+/* ============================================================================
+   COMPREHENSIVE DARK MODE HARMONIZER (4-tier slate-navy elevation, WCAG AA+)
+   Covers all light surfaces, opacity variants, gradients, borders & typography
+   across all 15+ NLaws modules while preserving .word-a4-paper & .keep-light.
+   ============================================================================ */
+
+/* Tier 0: Deepest page canvas & light-gray backdrops (Soft Glass Navy #0B1120) */
+html.dark .bg-\[\#F4F6F9\]:not(.word-a4-paper):not(.word-a4-paper *),
+html.dark .bg-\[\#f4f6f9\]:not(.word-a4-paper):not(.word-a4-paper *),
+html.dark .bg-\[\#F3F4F6\]:not(.word-a4-paper):not(.word-a4-paper *),
+html.dark .bg-\[\#f4f7fb\]:not(.word-a4-paper):not(.word-a4-paper *),
+html.dark .bg-\[\#E6E9EF\]:not(.word-a4-paper):not(.word-a4-paper *) {
+  background-color: #0b1120 !important;
+}
+
+/* Tier 1: Primary cards, modals, sheets & sticky bars (100% SOLID #0F172A / #131C31 — zero see-through) */
+html.dark .bg-white:not(.word-a4-paper):not(.word-a4-paper *):not(.keep-light) {
+  background-color: #0f172a !important;
+}
+
+html.dark .bg-white\/95:not(.word-a4-paper):not(.word-a4-paper *):not(.keep-light),
+html.dark .bg-white\/90:not(.word-a4-paper):not(.word-a4-paper *):not(.keep-light),
+html.dark .bg-white\/85:not(.word-a4-paper):not(.word-a4-paper *):not(.keep-light),
+html.dark .bg-white\/80:not(.word-a4-paper):not(.word-a4-paper *):not(.keep-light) {
+  background-color: #0f172a !important;
+}
+
+/* Tier 2: Inner panels, AI chat bubbles, diff columns, accordions & table headers (100% SOLID) */
+html.dark .bg-slate-50:not(.word-a4-paper):not(.word-a4-paper *):not(.keep-light),
+html.dark .bg-slate-50\/90:not(.word-a4-paper):not(.word-a4-paper *):not(.keep-light),
+html.dark .bg-slate-50\/80:not(.word-a4-paper):not(.word-a4-paper *):not(.keep-light),
+html.dark .bg-slate-50\/70:not(.word-a4-paper):not(.word-a4-paper *):not(.keep-light),
+html.dark .bg-slate-50\/60:not(.word-a4-paper):not(.word-a4-paper *):not(.keep-light),
+html.dark .bg-slate-50\/50:not(.word-a4-paper):not(.word-a4-paper *):not(.keep-light),
+html.dark .bg-slate-50\/40:not(.word-a4-paper):not(.word-a4-paper *):not(.keep-light) {
+  background-color: #162033 !important;
+}
+
+/* Tier 3: Recessed chips, secondary pills & subtle dividers (100% SOLID) */
+html.dark .bg-slate-100:not(.word-a4-paper):not(.word-a4-paper *):not(.keep-light),
+html.dark .bg-slate-100\/90:not(.word-a4-paper):not(.word-a4-paper *):not(.keep-light),
+html.dark .bg-slate-100\/80:not(.word-a4-paper):not(.word-a4-paper *):not(.keep-light),
+html.dark .bg-slate-200:not(.word-a4-paper):not(.word-a4-paper *):not(.keep-light),
+html.dark .bg-slate-200\/90:not(.word-a4-paper):not(.word-a4-paper *):not(.keep-light),
+html.dark .bg-slate-200\/75:not(.word-a4-paper):not(.word-a4-paper *):not(.keep-light) {
+  background-color: #1e293b !important;
+}
+
+/* Soft tinted jewel surfaces in Dark Mode (all opacity variants covered) */
+html.dark .bg-navy-50:not(.word-a4-paper *):not(.keep-light),
+html.dark .bg-navy-50\/70:not(.word-a4-paper *):not(.keep-light),
+html.dark .bg-navy-50\/60:not(.word-a4-paper *):not(.keep-light),
+html.dark .bg-navy-50\/40:not(.word-a4-paper *):not(.keep-light),
+html.dark .bg-blue-50:not(.word-a4-paper *):not(.keep-light),
+html.dark .bg-blue-50\/80:not(.word-a4-paper *):not(.keep-light),
+html.dark .bg-blue-50\/70:not(.word-a4-paper *):not(.keep-light),
+html.dark .bg-blue-50\/60:not(.word-a4-paper *):not(.keep-light),
+html.dark .bg-blue-50\/50:not(.word-a4-paper *):not(.keep-light),
+html.dark .bg-sky-50:not(.word-a4-paper *):not(.keep-light),
+html.dark .bg-sky-50\/50:not(.word-a4-paper *):not(.keep-light),
+html.dark .bg-indigo-50:not(.word-a4-paper *):not(.keep-light),
+html.dark .bg-indigo-50\/70:not(.word-a4-paper *):not(.keep-light),
+html.dark .bg-indigo-50\/60:not(.word-a4-paper *):not(.keep-light),
+html.dark .bg-indigo-50\/50:not(.word-a4-paper *):not(.keep-light),
+html.dark .bg-indigo-50\/40:not(.word-a4-paper *):not(.keep-light) {
+  background-color: rgba(59, 130, 246, 0.13) !important;
+}
+
+html.dark .bg-navy-100:not(.word-a4-paper *):not(.keep-light),
+html.dark .bg-blue-100:not(.word-a4-paper *):not(.keep-light),
+html.dark .bg-sky-100:not(.word-a4-paper *):not(.keep-light),
+html.dark .bg-indigo-100:not(.word-a4-paper *):not(.keep-light),
+html.dark .bg-indigo-200\/70:not(.word-a4-paper *):not(.keep-light) {
+  background-color: rgba(59, 130, 246, 0.22) !important;
+}
+
+html.dark .bg-emerald-50:not(.word-a4-paper *):not(.keep-light),
+html.dark .bg-emerald-50\/90:not(.word-a4-paper *):not(.keep-light),
+html.dark .bg-emerald-50\/80:not(.word-a4-paper *):not(.keep-light),
+html.dark .bg-emerald-50\/75:not(.word-a4-paper *):not(.keep-light),
+html.dark .bg-emerald-50\/70:not(.word-a4-paper *):not(.keep-light),
+html.dark .bg-emerald-50\/60:not(.word-a4-paper *):not(.keep-light),
+html.dark .bg-emerald-50\/50:not(.word-a4-paper *):not(.keep-light),
+html.dark .bg-emerald-50\/40:not(.word-a4-paper *):not(.keep-light),
+html.dark .bg-emerald-50\/35:not(.word-a4-paper *):not(.keep-light),
+html.dark .bg-emerald-50\/30:not(.word-a4-paper *):not(.keep-light) {
+  background-color: rgba(16, 185, 129, 0.13) !important;
+}
+
+html.dark .bg-emerald-100:not(.word-a4-paper *):not(.keep-light),
+html.dark .bg-emerald-100\/80:not(.word-a4-paper *):not(.keep-light) {
+  background-color: rgba(16, 185, 129, 0.21) !important;
+}
+
+html.dark .bg-amber-50:not(.word-a4-paper *):not(.keep-light),
+html.dark .bg-amber-50\/80:not(.word-a4-paper *):not(.keep-light),
+html.dark .bg-amber-50\/70:not(.word-a4-paper *):not(.keep-light),
+html.dark .bg-amber-50\/60:not(.word-a4-paper *):not(.keep-light),
+html.dark .bg-amber-50\/50:not(.word-a4-paper *):not(.keep-light),
+html.dark .bg-amber-50\/40:not(.word-a4-paper *):not(.keep-light),
+html.dark .bg-amber-50\/30:not(.word-a4-paper *):not(.keep-light),
+html.dark .bg-orange-50:not(.word-a4-paper *):not(.keep-light) {
+  background-color: rgba(245, 158, 11, 0.13) !important;
+}
+
+html.dark .bg-amber-100:not(.word-a4-paper *):not(.keep-light),
+html.dark .bg-amber-100\/85:not(.word-a4-paper *):not(.keep-light),
+html.dark .bg-amber-100\/80:not(.word-a4-paper *):not(.keep-light),
+html.dark .bg-amber-200:not(.word-a4-paper *):not(.keep-light),
+html.dark .bg-amber-200\/80:not(.word-a4-paper *):not(.keep-light) {
+  background-color: rgba(245, 158, 11, 0.22) !important;
+}
+
+html.dark .bg-rose-50:not(.word-a4-paper *):not(.keep-light),
+html.dark .bg-rose-50\/90:not(.word-a4-paper *):not(.keep-light),
+html.dark .bg-rose-50\/80:not(.word-a4-paper *):not(.keep-light),
+html.dark .bg-rose-50\/70:not(.word-a4-paper *):not(.keep-light),
+html.dark .bg-rose-50\/60:not(.word-a4-paper *):not(.keep-light),
+html.dark .bg-rose-50\/50:not(.word-a4-paper *):not(.keep-light),
+html.dark .bg-rose-50\/30:not(.word-a4-paper *):not(.keep-light) {
+  background-color: rgba(244, 63, 94, 0.14) !important;
+}
+
+html.dark .bg-rose-100:not(.word-a4-paper *):not(.keep-light),
+html.dark .bg-rose-200:not(.word-a4-paper *):not(.keep-light) {
+  background-color: rgba(244, 63, 94, 0.23) !important;
+}
+
+html.dark .bg-purple-50:not(.word-a4-paper *):not(.keep-light),
+html.dark .bg-purple-50\/50:not(.word-a4-paper *):not(.keep-light),
+html.dark .bg-violet-50:not(.word-a4-paper *):not(.keep-light) {
+  background-color: rgba(139, 92, 246, 0.15) !important;
+}
+
+html.dark .bg-purple-100:not(.word-a4-paper *):not(.keep-light) {
+  background-color: rgba(139, 92, 246, 0.24) !important;
+}
+
+/* Light-mode Gradient Stop Harmonizer (eliminates blinding white/cream/gray banners) */
+html.dark .from-slate-50:not(.word-a4-paper *):not(.keep-light),
+html.dark .from-blue-50:not(.word-a4-paper *):not(.keep-light),
+html.dark .from-indigo-50\/80:not(.word-a4-paper *):not(.keep-light) {
+  --tw-gradient-from: #111c34 var(--tw-gradient-from-position) !important;
+  --tw-gradient-to: rgba(17, 28, 52, 0) var(--tw-gradient-to-position) !important;
+  --tw-gradient-stops: var(--tw-gradient-from), var(--tw-gradient-to) !important;
+}
+
+html.dark .from-amber-50\/90:not(.word-a4-paper *):not(.keep-light),
+html.dark .from-amber-50\/70:not(.word-a4-paper *):not(.keep-light) {
+  --tw-gradient-from: #1a1f36 var(--tw-gradient-from-position) !important;
+  --tw-gradient-to: rgba(26, 31, 54, 0) var(--tw-gradient-to-position) !important;
+  --tw-gradient-stops: var(--tw-gradient-from), var(--tw-gradient-to) !important;
+}
+
+html.dark .via-white:not(.word-a4-paper *):not(.keep-light),
+html.dark .via-blue-50\/70:not(.word-a4-paper *):not(.keep-light) {
+  --tw-gradient-to: rgba(19, 31, 56, 0) var(--tw-gradient-to-position) !important;
+  --tw-gradient-stops: var(--tw-gradient-from), #131f38 var(--tw-gradient-via-position), var(--tw-gradient-to) !important;
+}
+
+html.dark .to-blue-50\/80:not(.word-a4-paper *):not(.keep-light),
+html.dark .to-blue-50\/70:not(.word-a4-paper *):not(.keep-light),
+html.dark .to-indigo-50:not(.word-a4-paper *):not(.keep-light),
+html.dark .to-indigo-50\/70:not(.word-a4-paper *):not(.keep-light),
+html.dark .to-indigo-50\/40:not(.word-a4-paper *):not(.keep-light) {
+  --tw-gradient-to: #162544 var(--tw-gradient-to-position) !important;
+}
+
+/* Borders & Dividers in Dark Mode (Soft Glass luminous hairline white/8) */
+html.dark .border-slate-100:not(.word-a4-paper):not(.word-a4-paper *),
+html.dark .border-slate-200:not(.word-a4-paper):not(.word-a4-paper *),
+html.dark .border-slate-200\/90:not(.word-a4-paper):not(.word-a4-paper *),
+html.dark .border-slate-200\/80:not(.word-a4-paper):not(.word-a4-paper *),
+html.dark .border-slate-200\/70:not(.word-a4-paper):not(.word-a4-paper *),
+html.dark .border-slate-300:not(.word-a4-paper):not(.word-a4-paper *),
+html.dark .border-slate-300\/70:not(.word-a4-paper):not(.word-a4-paper *) {
+  border-color: rgba(255, 255, 255, 0.08) !important;
+}
+
+html.dark .divide-slate-100 > :not([hidden]) ~ :not([hidden]),
+html.dark .divide-slate-200 > :not([hidden]) ~ :not([hidden]),
+html.dark .divide-slate-200\/80 > :not([hidden]) ~ :not([hidden]) {
+  border-color: rgba(255, 255, 255, 0.07) !important;
+}
+
+html.dark .border-navy-200:not(.word-a4-paper *),
+html.dark .border-navy-200\/90:not(.word-a4-paper *),
+html.dark .border-navy-200\/80:not(.word-a4-paper *),
+html.dark .border-navy-300:not(.word-a4-paper *),
+html.dark .border-blue-200:not(.word-a4-paper *),
+html.dark .border-blue-200\/80:not(.word-a4-paper *),
+html.dark .border-blue-300:not(.word-a4-paper *),
+html.dark .border-sky-200:not(.word-a4-paper *),
+html.dark .border-indigo-100:not(.word-a4-paper *),
+html.dark .border-indigo-200:not(.word-a4-paper *),
+html.dark .border-indigo-200\/90:not(.word-a4-paper *),
+html.dark .border-indigo-200\/80:not(.word-a4-paper *),
+html.dark .border-indigo-300:not(.word-a4-paper *) {
+  border-color: rgba(96, 165, 250, 0.30) !important;
+}
+
+html.dark .border-emerald-100:not(.word-a4-paper *),
+html.dark .border-emerald-200:not(.word-a4-paper *),
+html.dark .border-emerald-200\/90:not(.word-a4-paper *),
+html.dark .border-emerald-200\/80:not(.word-a4-paper *),
+html.dark .border-emerald-300:not(.word-a4-paper *) {
+  border-color: rgba(52, 211, 153, 0.30) !important;
+}
+
+html.dark .border-amber-200:not(.word-a4-paper *),
+html.dark .border-amber-200\/90:not(.word-a4-paper *),
+html.dark .border-amber-300:not(.word-a4-paper *),
+html.dark .border-orange-200:not(.word-a4-paper *) {
+  border-color: rgba(251, 191, 36, 0.30) !important;
+}
+
+html.dark .border-rose-200:not(.word-a4-paper *),
+html.dark .border-rose-300:not(.word-a4-paper *) {
+  border-color: rgba(251, 113, 133, 0.32) !important;
+}
+
+html.dark .border-purple-200:not(.word-a4-paper *),
+html.dark .border-purple-300:not(.word-a4-paper *) {
+  border-color: rgba(167, 139, 250, 0.32) !important;
+}
+
+/* Typography in Dark Mode (high readability, preserving text-slate-950 on amber buttons) */
+html.dark .text-slate-900:not(.word-a4-paper):not(.word-a4-paper *):not(.keep-light),
+html.dark .text-navy-950:not(.word-a4-paper):not(.word-a4-paper *):not(.keep-light),
+html.dark .text-navy-900:not(.word-a4-paper):not(.word-a4-paper *):not(.keep-light) {
+  color: #f1f5f9 !important;
+}
+
+html.dark .text-slate-800:not(.word-a4-paper):not(.word-a4-paper *):not(.keep-light),
+html.dark .text-slate-700:not(.word-a4-paper):not(.word-a4-paper *):not(.keep-light) {
+  color: #d8e2f0 !important;
+}
+
+html.dark .text-slate-600:not(.word-a4-paper):not(.word-a4-paper *):not(.keep-light),
+html.dark .text-slate-500:not(.word-a4-paper):not(.word-a4-paper *):not(.keep-light) {
+  color: #9fb1c9 !important;
+}
+
+html.dark .text-navy-800:not(.word-a4-paper *):not(.keep-light),
+html.dark .text-navy-700:not(.word-a4-paper *):not(.keep-light),
+html.dark .text-blue-950:not(.word-a4-paper *):not(.keep-light),
+html.dark .text-blue-900:not(.word-a4-paper *):not(.keep-light),
+html.dark .text-blue-800:not(.word-a4-paper *):not(.keep-light),
+html.dark .text-blue-700:not(.word-a4-paper *):not(.keep-light),
+html.dark .text-blue-600:not(.word-a4-paper *):not(.keep-light),
+html.dark .text-sky-950:not(.word-a4-paper *):not(.keep-light),
+html.dark .text-sky-900:not(.word-a4-paper *):not(.keep-light),
+html.dark .text-sky-800:not(.word-a4-paper *):not(.keep-light),
+html.dark .text-sky-800\/80:not(.word-a4-paper *):not(.keep-light),
+html.dark .text-indigo-950:not(.word-a4-paper *):not(.keep-light),
+html.dark .text-indigo-900:not(.word-a4-paper *):not(.keep-light),
+html.dark .text-indigo-900\/80:not(.word-a4-paper *):not(.keep-light),
+html.dark .text-indigo-800:not(.word-a4-paper *):not(.keep-light),
+html.dark .text-indigo-800\/80:not(.word-a4-paper *):not(.keep-light),
+html.dark .text-indigo-700:not(.word-a4-paper *):not(.keep-light),
+html.dark .text-indigo-600:not(.word-a4-paper *):not(.keep-light),
+html.dark .text-brand-700:not(.word-a4-paper *):not(.keep-light),
+html.dark .text-brand-600:not(.word-a4-paper *):not(.keep-light) {
+  color: #93c5fd !important;
+}
+
+html.dark .text-emerald-950:not(.word-a4-paper *):not(.keep-light),
+html.dark .text-emerald-900:not(.word-a4-paper *):not(.keep-light),
+html.dark .text-emerald-800:not(.word-a4-paper *):not(.keep-light),
+html.dark .text-emerald-800\/90:not(.word-a4-paper *):not(.keep-light),
+html.dark .text-emerald-800\/80:not(.word-a4-paper *):not(.keep-light),
+html.dark .text-emerald-700:not(.word-a4-paper *):not(.keep-light),
+html.dark .text-emerald-600:not(.word-a4-paper *):not(.keep-light) {
+  color: #6ee7b7 !important;
+}
+
+html.dark .text-amber-950:not(.word-a4-paper *):not(.keep-light),
+html.dark .text-amber-900:not(.word-a4-paper *):not(.keep-light),
+html.dark .text-amber-800:not(.word-a4-paper *):not(.keep-light),
+html.dark .text-amber-800\/80:not(.word-a4-paper *):not(.keep-light),
+html.dark .text-amber-700:not(.word-a4-paper *):not(.keep-light),
+html.dark .text-orange-800:not(.word-a4-paper *):not(.keep-light) {
+  color: #fcd34d !important;
+}
+
+html.dark .text-rose-950:not(.word-a4-paper *):not(.keep-light),
+html.dark .text-rose-900:not(.word-a4-paper *):not(.keep-light),
+html.dark .text-rose-800:not(.word-a4-paper *):not(.keep-light),
+html.dark .text-rose-800\/90:not(.word-a4-paper *):not(.keep-light),
+html.dark .text-rose-700:not(.word-a4-paper *):not(.keep-light),
+html.dark .text-rose-700\/90:not(.word-a4-paper *):not(.keep-light),
+html.dark .text-rose-700\/80:not(.word-a4-paper *):not(.keep-light),
+html.dark .text-rose-600:not(.word-a4-paper *):not(.keep-light) {
+  color: #fda4af !important;
+}
+
+html.dark .text-purple-900:not(.word-a4-paper *):not(.keep-light),
+html.dark .text-purple-800:not(.word-a4-paper *):not(.keep-light),
+html.dark .text-purple-800\/80:not(.word-a4-paper *):not(.keep-light) {
+  color: #c4b5fd !important;
+}
+
+/* Inputs, selects, textareas & native dropdown options in Dark Mode */
+html.dark input:not([type='checkbox']):not([type='radio']):not(.word-a4-paper *),
+html.dark select:not(.word-a4-paper *),
+html.dark textarea:not(.word-a4-paper *) {
+  background-color: #0c1426 !important;
+  border-color: #293c61 !important;
+  color: #f1f5f9 !important;
+}
+
+html.dark select option {
+  background-color: #0e172a;
+  color: #f1f5f9;
+}
+
+html.dark input::placeholder,
+html.dark textarea::placeholder {
+  color: #64748b !important;
+}
+
+/* Hover & Focus states in Dark Mode */
+html.dark .hover\:bg-white:hover:not(.word-a4-paper *),
+html.dark .focus\:bg-white:focus:not(.word-a4-paper *) {
+  background-color: #182540 !important;
+}
+
+html.dark .hover\:bg-slate-50:hover:not(.word-a4-paper *),
+html.dark .hover\:bg-slate-50\/90:hover:not(.word-a4-paper *),
+html.dark .hover\:bg-slate-100:hover:not(.word-a4-paper *),
+html.dark .hover\:bg-slate-200:hover:not(.word-a4-paper *) {
+  background-color: #1f3052 !important;
+}
+
+html.dark .hover\:bg-navy-50:hover:not(.word-a4-paper *),
+html.dark .hover\:bg-navy-100:hover:not(.word-a4-paper *),
+html.dark .hover\:bg-blue-50:hover:not(.word-a4-paper *),
+html.dark .hover\:bg-blue-50\/70:hover:not(.word-a4-paper *),
+html.dark .hover\:bg-blue-50\/60:hover:not(.word-a4-paper *),
+html.dark .hover\:bg-blue-50\/40:hover:not(.word-a4-paper *),
+html.dark .hover\:bg-blue-50\/30:hover:not(.word-a4-paper *),
+html.dark .hover\:bg-blue-100:hover:not(.word-a4-paper *),
+html.dark .hover\:bg-sky-50:hover:not(.word-a4-paper *),
+html.dark .hover\:bg-indigo-50:hover:not(.word-a4-paper *),
+html.dark .hover\:bg-indigo-50\/40:hover:not(.word-a4-paper *),
+html.dark .hover\:bg-indigo-100:hover:not(.word-a4-paper *) {
+  background-color: rgba(59, 130, 246, 0.24) !important;
+}
+
+html.dark .hover\:bg-emerald-50:hover:not(.word-a4-paper *),
+html.dark .hover\:bg-emerald-50\/40:hover:not(.word-a4-paper *),
+html.dark .hover\:bg-emerald-100:hover:not(.word-a4-paper *),
+html.dark .hover\:bg-emerald-100\/80:hover:not(.word-a4-paper *) {
+  background-color: rgba(16, 185, 129, 0.24) !important;
+}
+
+html.dark .hover\:bg-amber-50:hover:not(.word-a4-paper *),
+html.dark .hover\:bg-amber-100:hover:not(.word-a4-paper *) {
+  background-color: rgba(245, 158, 11, 0.24) !important;
+}
+
+html.dark .hover\:bg-rose-50:hover:not(.word-a4-paper *),
+html.dark .hover\:bg-rose-100:hover:not(.word-a4-paper *) {
+  background-color: rgba(244, 63, 94, 0.24) !important;
+}
+
+html.dark .hover\:bg-purple-50:hover:not(.word-a4-paper *) {
+  background-color: rgba(139, 92, 246, 0.24) !important;
+}
+
+/* Preserve A4 Word preview paper as crisp white paper even in Dark Mode */
+.word-a4-paper {
+  background-color: #ffffff !important;
+  color: #0f172a !important;
+}
+
+/* Subtle LegalTech scrollbars */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: #f1f5f9;
+}
+::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #94a3b8;
+}
+
+html.dark ::-webkit-scrollbar-track {
+  background: #0b1222;
+}
+html.dark ::-webkit-scrollbar-thumb {
+  background: #2b3c5e;
+}
+html.dark ::-webkit-scrollbar-thumb:hover {
+  background: #476291;
+}
+
+/* ============================================================================
+   MAINTENANCE MODE & INTRO ORBITAL ANIMATIONS
+   ============================================================================ */
+@keyframes nlawsOrbitSlow {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes nlawsOrbitReverse {
+  from {
+    transform: rotate(360deg);
+  }
+  to {
+    transform: rotate(0deg);
+  }
+}
+
+@keyframes nlawsPulseRing {
+  0% {
+    transform: scale(0.92);
+    opacity: 0.65;
+  }
+  50% {
+    transform: scale(1.08);
+    opacity: 0.25;
+  }
+  100% {
+    transform: scale(0.92);
+    opacity: 0.65;
+  }
+}
+
+@keyframes nlawsShimmerSlide {
+  0% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(300%);
+  }
+}
+
+.nlaws-orbit-slow {
+  animation: nlawsOrbitSlow 16s linear infinite;
+}
+
+.nlaws-orbit-reverse {
+  animation: nlawsOrbitReverse 10s linear infinite;
+}
+
+.nlaws-gear-spin {
+  animation: nlawsOrbitSlow 7s linear infinite;
+}
+
+.nlaws-gear-spin-reverse {
+  animation: nlawsOrbitReverse 5.5s linear infinite;
+}
+
+.nlaws-pulse-ring {
+  animation: nlawsPulseRing 2.8s ease-in-out infinite;
+}
+
+.nlaws-shimmer-bar {
+  animation: nlawsShimmerSlide 2.2s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+/* Mobile-first horizontal chip scrollers */
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+
+/* ============================================================================
+   v175: ULTRA-SLIM SCROLLBARS & COMPLETE DARK MODE FORM CONTROL HARMONIZER
+   ============================================================================ */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(148, 163, 184, 0.45) transparent;
+}
+
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(148, 163, 184, 0.45);
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(100, 116, 139, 0.7);
+}
+
+html.dark * {
+  scrollbar-color: rgba(71, 98, 145, 0.6) transparent;
+}
+
+html.dark ::-webkit-scrollbar-thumb {
+  background: rgba(71, 98, 145, 0.55);
+  border-radius: 9999px;
+}
+
+html.dark ::-webkit-scrollbar-thumb:hover {
+  background: rgba(96, 165, 250, 0.65);
+}
+
+/* Native form controls in Dark Mode across all 15+ modules */
+html.dark input:not([type="checkbox"]):not([type="radio"]):not(.keep-light):not(.word-a4-paper *),
+html.dark select:not(.keep-light):not(.word-a4-paper *),
+html.dark textarea:not(.keep-light):not(.word-a4-paper *) {
+  background-color: #0f172a !important;
+  border-color: #334155 !important;
+  color: #f1f5f9 !important;
+  color-scheme: dark;
+}
+
+html.dark input::placeholder,
+html.dark textarea::placeholder {
+  color: #64748b !important;
+}
+
+html.dark select option {
+  background-color: #0f172a;
+  color: #f1f5f9;
+}
+
+html.dark .bg-violet-50:not(.word-a4-paper *):not(.keep-light),
+html.dark .bg-violet-50\/70:not(.word-a4-paper *):not(.keep-light),
+html.dark .bg-violet-50\/60:not(.word-a4-paper *):not(.keep-light) {
+  background-color: rgba(139, 92, 246, 0.14) !important;
+}
+
+html.dark .bg-emerald-50:not(.word-a4-paper *):not(.keep-light),
+html.dark .bg-emerald-50\/80:not(.word-a4-paper *):not(.keep-light),
+html.dark .bg-emerald-50\/75:not(.word-a4-paper *):not(.keep-light),
+html.dark .bg-emerald-50\/60:not(.word-a4-paper *):not(.keep-light) {
+  background-color: rgba(16, 185, 129, 0.13) !important;
+}
+
+html.dark .bg-amber-50:not(.word-a4-paper *):not(.keep-light),
+html.dark .bg-amber-50\/80:not(.word-a4-paper *):not(.keep-light),
+html.dark .bg-rose-50:not(.word-a4-paper *):not(.keep-light),
+html.dark .bg-rose-50\/80:not(.word-a4-paper *):not(.keep-light) {
+  background-color: rgba(245, 158, 11, 0.12) !important;
+}
+
+/* ============================================================================
+   v180: COMPLETE OPEN/CLOSE ANIMATIONS, SHIMMER SKELETONS, COLLAPSE & MOTION
+   ============================================================================ */
+@keyframes nlawsBackdropOut {
+  0% {
+    background-color: rgba(15, 23, 42, 0.35);
+  }
+  100% {
+    background-color: rgba(15, 23, 42, 0);
+  }
+}
+
+@keyframes nlawsBackdropOutDark {
+  0% {
+    background-color: rgba(2, 6, 23, 0.55);
+  }
+  100% {
+    background-color: rgba(2, 6, 23, 0);
+  }
+}
+
+@keyframes nlawsModalOut {
+  0% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(0, 8px, 0);
+  }
+}
+
+@keyframes nlawsPopoverOut {
+  0% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(0, -6px, 0);
+  }
+}
+
+@keyframes nlawsDrawerLeftOut {
+  0% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    opacity: 0.6;
+    transform: translate3d(-100%, 0, 0);
+  }
+}
+
+@keyframes nlawsDrawerRight {
+  0% {
+    opacity: 0;
+    transform: translate3d(32px, 0, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes nlawsDrawerRightOut {
+  0% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(32px, 0, 0);
+  }
+}
+
+@keyframes nlawsToastOut {
+  0% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(0, 8px, 0);
+  }
+}
+
+@keyframes nlawsSplashFadeOut {
+  0% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.03);
+  }
+}
+
+@keyframes nlawsShimmerSweep {
+  0% {
+    background-position: -200% 0;
+  }
+  100% {
+    background-position: 200% 0;
+  }
+}
+
+@keyframes nlawsTypingDot {
+  0%, 80%, 100% {
+    opacity: 0.35;
+    transform: translateY(0) scale(0.85);
+  }
+  40% {
+    opacity: 1;
+    transform: translateY(-3px) scale(1);
+  }
+}
+
+.nlaws-backdrop-exit {
+  animation: nlawsBackdropOut 140ms cubic-bezier(0.4, 0, 1, 1) forwards;
+}
+
+html.dark .nlaws-backdrop-exit {
+  animation: nlawsBackdropOutDark 140ms cubic-bezier(0.4, 0, 1, 1) forwards;
+}
+
+.nlaws-modal-exit {
+  animation: nlawsModalOut 140ms cubic-bezier(0.4, 0, 1, 1) forwards;
+}
+
+.nlaws-popover-exit {
+  animation: nlawsPopoverOut 135ms cubic-bezier(0.4, 0, 1, 1) forwards;
+}
+
+.nlaws-popover-up-exit {
+  animation: nlawsPopoverUpOut 135ms cubic-bezier(0.4, 0, 1, 1) forwards;
+}
+
+.nlaws-drawer-exit {
+  animation: nlawsDrawerLeftOut 160ms cubic-bezier(0.4, 0, 1, 1) forwards;
+}
+
+.nlaws-drawer-right-enter {
+  animation: nlawsDrawerRight 160ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.nlaws-drawer-right-exit {
+  animation: nlawsDrawerRightOut 140ms cubic-bezier(0.4, 0, 1, 1) forwards;
+}
+
+.nlaws-toast-exit {
+  animation: nlawsToastOut 140ms cubic-bezier(0.4, 0, 1, 1) forwards;
+}
+
+.nlaws-splash-exit {
+  animation: nlawsSplashFadeOut 300ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+/* Smooth CSS-Grid accordion / collapse open & close */
+.nlaws-collapsible {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transition: grid-template-rows 210ms cubic-bezier(0.22, 1, 0.36, 1), opacity 170ms ease-out;
+}
+
+.nlaws-collapsible[data-open='true'] {
+  grid-template-rows: 1fr;
+  opacity: 1;
+}
+
+.nlaws-collapsible-inner {
+  overflow: hidden;
+  min-height: 0;
+}
+
+/* Shimmer Skeleton Wave (Light & Dark Mode) */
+.nlaws-shimmer {
+  background-image: linear-gradient(
+    90deg,
+    rgba(226, 232, 240, 0.65) 0%,
+    rgba(241, 245, 249, 0.95) 50%,
+    rgba(226, 232, 240, 0.65) 100%
+  );
+  background-size: 200% 100%;
+  animation: nlawsShimmerSweep 1.5s ease-in-out infinite;
+}
+
+html.dark .nlaws-shimmer {
+  background-image: linear-gradient(
+    90deg,
+    rgba(30, 41, 59, 0.75) 0%,
+    rgba(51, 65, 85, 0.95) 50%,
+    rgba(30, 41, 59, 0.75) 100%
+  );
+}
+
+.nlaws-shimmer-dark {
+  background-image: linear-gradient(
+    90deg,
+    rgba(255, 255, 255, 0.06) 0%,
+    rgba(255, 255, 255, 0.16) 50%,
+    rgba(255, 255, 255, 0.06) 100%
+  );
+  background-size: 200% 100%;
+  animation: nlawsShimmerSweep 1.6s ease-in-out infinite;
+}
+
+/* AI Thinking Wave Dots */
+.nlaws-typing-dots span {
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  border-radius: 9999px;
+  background-color: currentColor;
+  animation: nlawsTypingDot 1.2s ease-in-out infinite;
+}
+
+.nlaws-typing-dots span:nth-child(2) {
+  animation-delay: 0.16s;
+}
+
+.nlaws-typing-dots span:nth-child(3) {
+  animation-delay: 0.32s;
+}
+
+/* v205.88: Native crisp wheel/trackpad scrolling (explicit jumps use window.scrollTo smooth) */
+html {
+  scroll-behavior: auto;
+}
+
+.nlaws-toc-flash {
+  border-radius: 0.75rem;
+  box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.75), 0 0 20px rgba(37, 99, 235, 0.18);
+  background-color: rgba(239, 246, 255, 0.65);
+}
+
+html.dark .nlaws-toc-flash {
+  box-shadow: 0 0 0 2px rgba(96, 165, 250, 0.8), 0 0 22px rgba(59, 130, 246, 0.28);
+  background-color: rgba(30, 58, 138, 0.28);
+}
+
+/* Refined Dark Mode card elevation */
+html.dark .shadow-saas {
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.45), 0 6px 18px -6px rgba(2, 6, 23, 0.75), inset 0 1px 0 rgba(255, 255, 255, 0.04);
+}
+
+html.dark .shadow-saas-md {
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.5), 0 12px 28px -8px rgba(2, 6, 23, 0.82), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+}
+
+
+/* === Smooth Soft Text Zoom on Hover & Touch (v192.4) === */
+.nlaws-text-bounce {
+  transform-origin: center;
+  transition:
+    transform 280ms cubic-bezier(0.22, 1, 0.36, 1),
+    color 200ms ease,
+    background-color 200ms ease,
+    box-shadow 220ms ease;
+  will-change: transform;
+}
+
+.nlaws-text-bounce:hover:not(:disabled) {
+  transform: scale(1.04);
+}
+
+.nlaws-text-bounce:active:not(:disabled) {
+  transform: scale(1.06);
+}
+
+.nlaws-bounce-label {
+  display: inline-block;
+  transform-origin: center;
+  transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1), color 200ms ease;
+  will-change: transform;
+}
+
+.nlaws-bounce-trigger:hover:not(:disabled) .nlaws-bounce-label {
+  transform: scale(1.055);
+}
+
+.nlaws-bounce-trigger:active:not(:disabled) .nlaws-bounce-label {
+  transform: scale(1.075);
+}
+
+.nlaws-pressable {
+  transition:
+    transform var(--nmds-dur-press, 250ms) var(--nlaws-spring-snappy, cubic-bezier(0.28, 1.26, 0.44, 1)),
+    background-color 180ms ease,
+    border-color 180ms ease,
+    box-shadow 200ms ease;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .nlaws-pressable:hover:not(:disabled) {
+    transform: translate3d(0, -0.5px, 0) scale3d(1.018, 1.018, 1);
+  }
+}
+
+.nlaws-pressable:active:not(:disabled) {
+  transform: scale3d(0.958, 0.958, 1);
+}
+
+/* === Animate UI–Inspired Gliding Spring Pill Indicator (vN03.1 Elastic Spring) === */
+.nlaws-sliding-pill {
+  position: absolute;
+  top: 0;
+  left: 0;
+  margin: 0 !important;
+  pointer-events: none;
+  will-change: transform, width, opacity;
+  backface-visibility: hidden;
+  transition:
+    transform var(--nmds-dur-pill, 380ms) var(--nlaws-spring-tabs),
+    width var(--nmds-dur-pill, 380ms) var(--nlaws-spring-tabs),
+    height var(--nmds-dur-pill, 380ms) var(--nlaws-spring-tabs),
+    opacity 160ms ease-out;
+}
+
+.nlaws-sliding-pill[data-ready='false'] {
+  transition: none !important;
+}
+
+
+/* === Native-Grade 60/120fps Tab Transition (Pure GPU Composite, v203.21) === */
+@keyframes nlaws-genie-left {
+  0% {
+    opacity: 0.25;
+    transform: translate3d(12px, 0, 0) scale3d(0.994, 0.994, 1);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale3d(1, 1, 1);
+  }
+}
+
+.nlaws-genie-left {
+  animation: nlaws-genie-left 185ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  will-change: transform, opacity;
+  backface-visibility: hidden;
+}
+
+@keyframes nlaws-genie-top {
+  0% {
+    opacity: 0.25;
+    transform: translate3d(0, -8px, 0) scale3d(0.992, 0.992, 1);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale3d(1, 1, 1);
+  }
+}
+
+.nlaws-genie-top {
+  animation: nlaws-genie-top 185ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  will-change: transform, opacity;
+  backface-visibility: hidden;
+}
+
+@keyframes nlaws-genie-bottom {
+  0% {
+    opacity: 0.25;
+    transform: translate3d(0, 10px, 0) scale3d(0.992, 0.992, 1);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale3d(1, 1, 1);
+  }
+}
+
+.nlaws-genie-bottom {
+  animation: nlaws-genie-bottom 185ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  will-change: transform, opacity;
+  backface-visibility: hidden;
+}
+
+/* Respect user OS Reduced Motion preference */
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  .nlaws-tab-enter,
+  .nlaws-backdrop-enter,
+  .nlaws-backdrop-exit,
+  .nlaws-modal-enter,
+  .nlaws-modal-exit,
+  .nlaws-picker-backdrop-enter,
+  .nlaws-picker-backdrop-exit,
+  .nlaws-picker-modal-enter,
+  .nlaws-picker-modal-exit,
+  .nlaws-popover-enter,
+  .nlaws-popover-exit,
+  .nlaws-drawer-enter,
+  .nlaws-drawer-exit,
+  .nlaws-drawer-right-enter,
+  .nlaws-drawer-right-exit,
+  .nlaws-toast-enter,
+  .nlaws-toast-exit,
+  .nlaws-splash-exit,
+  .nlaws-shimmer,
+  .nlaws-shimmer-dark,
+  .nlaws-orbit-slow,
+  .nlaws-orbit-reverse {
+    animation-duration: 1ms !important;
+    animation-iteration-count: 1 !important;
+  }
+
+  .nlaws-collapsible,
+  .nlaws-text-bounce,
+  .nlaws-bounce-label,
+  .nlaws-genie-left,
+  .nlaws-genie-top,
+  .nlaws-genie-bottom {
+    transition-duration: 1ms !important;
+    animation: none !important;
+    transform: none !important;
+  }
+  .nlaws-sliding-pill {
+    transition: opacity 100ms ease !important;
+  }
+}
+
+/* Mobile 60fps list virtualization: skip off-screen layout & paint on heavy tabs (Search A/D, RAG J) */
+.nlaws-cv-item {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 190px;
+}
+
+.nlaws-cv-chapter {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 560px;
+}
+
+/* === Animate UI Comprehensive Suite (v203.23) === */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+::view-transition-old(root) {
+  z-index: 1;
+}
+
+::view-transition-new(root) {
+  z-index: 9999;
+}
+
+.nlaws-hover-pill {
+  position: absolute;
+  top: 0;
+  left: 0;
+  margin: 0 !important;
+  pointer-events: none;
+  will-change: transform, opacity;
+  backface-visibility: hidden;
+  transition:
+    transform 230ms var(--nlaws-spring-snappy),
+    width 210ms var(--nlaws-spring-snappy),
+    height 210ms var(--nlaws-spring-snappy),
+    opacity 140ms ease-out;
+}
+
+.nlaws-hover-pill[data-ready='false'] {
+  transition: opacity 120ms ease-out !important;
+}
+
+@keyframes nlawsRippleWave {
+  0% {
+    transform: scale(0);
+    opacity: 0.55;
+  }
+  100% {
+    transform: scale(1);
+    opacity: 0;
+  }
+}
+
+.nlaws-ripple-wave {
+  position: absolute;
+  border-radius: 9999px;
+  pointer-events: none;
+  transform: scale(0);
+  animation: nlawsRippleWave 600ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  will-change: transform, opacity;
+}
+
+@keyframes nlawsShimmerTextSweep {
+  0% {
+    background-position: 120% 50%;
+  }
+  100% {
+    background-position: -120% 50%;
+  }
+}
+
+.nlaws-shimmer-text {
+  display: inline-block;
+  background-image: linear-gradient(
+    110deg,
+    #1e3a8a 25%,
+    #3b82f6 44%,
+    #93c5fd 50%,
+    #3b82f6 56%,
+    #1e3a8a 75%
+  );
+  background-size: 240% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: nlawsShimmerTextSweep 2.1s linear infinite;
+}
+
+html.dark .nlaws-shimmer-text {
+  background-image: linear-gradient(
+    110deg,
+    #93c5fd 25%,
+    #e0f2fe 47%,
+    #ffffff 50%,
+    #e0f2fe 53%,
+    #93c5fd 75%
+  );
+}
+
+@keyframes nlawsStaggerReveal {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 8px, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.nlaws-stagger-item {
+  animation: nlawsStaggerReveal 260ms var(--nlaws-ease-focus) both;
+}
+
+.nlaws-card-shine {
+  position: relative;
+  overflow: hidden;
+}
+
+.nlaws-card-shine::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(
+    115deg,
+    transparent 30%,
+    rgba(255, 255, 255, 0.35) 50%,
+    transparent 70%
+  );
+  transform: translate3d(-120%, 0, 0);
+  transition: transform 620ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+html.dark .nlaws-card-shine::after {
+  background: linear-gradient(
+    115deg,
+    transparent 30%,
+    rgba(147, 197, 253, 0.12) 50%,
+    transparent 70%
+  );
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .nlaws-card-shine:hover::after {
+    transform: translate3d(120%, 0, 0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nlaws-hover-pill {
+    transition: opacity 80ms ease !important;
+  }
+  .nlaws-ripple-wave {
+    animation: none !important;
+    display: none !important;
+  }
+  .nlaws-shimmer-text {
+    animation: none !important;
+    background-image: none !important;
+    color: inherit !important;
+    -webkit-background-clip: initial !important;
+    background-clip: initial !important;
+  }
+  .nlaws-stagger-item {
+    animation: none !important;
+  }
+  .nlaws-card-shine::after {
+    display: none !important;
+  }
+}
+
+/* === Animate UI v203.24 Signature GPU Effects (Icons, Particles, Liquid, Spotlight) === */
+.nlaws-icon-spring {
+  display: inline-flex;
+  transition: transform 320ms var(--nlaws-spring-snappy);
+  will-change: transform;
+}
+.group:hover .nlaws-icon-spring,
+[data-active="true"] .nlaws-icon-spring {
+  transform: scale3d(1.14, 1.14, 1) rotate(-6deg);
+}
+.group:active .nlaws-icon-spring {
+  transform: scale3d(0.92, 0.92, 1) rotate(0deg);
+}
+
+@keyframes nlawsParticleBurst {
+  0% {
+    opacity: 0.95;
+    transform: rotate(var(--p-angle)) translate3d(0, 0, 0) scale(1);
+  }
+  70% {
+    opacity: 0.85;
+  }
+  100% {
+    opacity: 0;
+    transform: rotate(var(--p-angle)) translate3d(var(--p-dist), 0, 0) scale(0.15);
+  }
+}
+.nlaws-particle-dot {
+  position: absolute;
+  width: 4.5px;
+  height: 4.5px;
+  border-radius: 9999px;
+  pointer-events: none;
+  animation: nlawsParticleBurst 540ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  will-change: transform, opacity;
+}
+
+.nlaws-liquid-btn {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+}
+.nlaws-liquid-btn::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(120deg, rgba(255, 255, 255, 0.22) 0%, rgba(96, 165, 250, 0.28) 50%, rgba(255, 255, 255, 0.12) 100%);
+  transform: translate3d(0, 102%, 0) skewY(-3deg);
+  transition: transform 380ms var(--nlaws-spring-snappy);
+  pointer-events: none;
+  z-index: 0;
+}
+.nlaws-liquid-btn:hover::before {
+  transform: translate3d(0, 0, 0) skewY(0deg);
+}
+
+.nlaws-spotlight-card {
+  position: relative;
+  overflow: hidden;
+}
+.nlaws-spotlight-card::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  border-radius: inherit;
+  opacity: 0;
+  transition: opacity 260ms ease;
+  background: radial-gradient(
+    280px circle at var(--mx, 50%) var(--my, 50%),
+    rgba(37, 99, 235, 0.085),
+    transparent 65%
+  );
+}
+.dark .nlaws-spotlight-card::after {
+  background: radial-gradient(
+    280px circle at var(--mx, 50%) var(--my, 50%),
+    rgba(96, 165, 250, 0.13),
+    transparent 65%
+  );
+}
+@media (hover: hover) and (pointer: fine) {
+  .nlaws-spotlight-card:hover::after {
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nlaws-icon-spring,
+  .nlaws-liquid-btn::before,
+  .nlaws-spotlight-card::after {
+    transition: none !important;
+    transform: none !important;
+  }
+  .nlaws-particle-dot {
+    display: none !important;
+  }
+}
+
+/* === Clean Editorial Canvas & Soft Ambient Mesh 2026 (N-MDS v2) === */
+.nlaws-canvas-grid {
+  background-color: #f6f8fc;
+  background-image:
+    radial-gradient(64% 40% at 16% 0%, rgba(59, 130, 246, 0.08) 0%, rgba(59, 130, 246, 0) 68%),
+    radial-gradient(52% 36% at 86% 2%, rgba(99, 102, 241, 0.06) 0%, rgba(99, 102, 241, 0) 70%);
+  background-attachment: fixed;
+}
+.dark .nlaws-canvas-grid {
+  background-color: #0b1120;
+  background-image:
+    radial-gradient(64% 42% at 18% 0%, rgba(59, 130, 246, 0.13) 0%, rgba(59, 130, 246, 0) 68%),
+    radial-gradient(50% 38% at 85% 4%, rgba(99, 102, 241, 0.10) 0%, rgba(99, 102, 241, 0) 70%);
+  background-attachment: fixed;
+}
+
+@keyframes nlawsAuraBreath {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(0, -14px, 0) scale(1.06);
+  }
+}
+
+.nlaws-ambient-aura {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 30;
+  overflow: hidden;
+  opacity: 0;
+  transition: opacity 550ms cubic-bezier(0.22, 1, 0.36, 1);
+  --aura-primary: rgba(37, 99, 235, 0.28);
+  --aura-secondary: rgba(56, 189, 248, 0.22);
+  --aura-edge: rgba(37, 99, 235, 0.18);
+  box-shadow: inset 0 -3px 28px -8px var(--aura-edge);
+}
+.dark .nlaws-ambient-aura {
+  --aura-primary: rgba(59, 130, 246, 0.30);
+  --aura-secondary: rgba(56, 189, 248, 0.22);
+  --aura-edge: rgba(96, 165, 250, 0.24);
+}
+.nlaws-ambient-aura[data-ai-mode='fast'] {
+  --aura-primary: rgba(14, 165, 233, 0.28);
+  --aura-secondary: rgba(16, 185, 129, 0.22);
+  --aura-edge: rgba(14, 165, 233, 0.20);
+}
+.nlaws-ambient-aura[data-ai-mode='deep'] {
+  --aura-primary: rgba(79, 70, 229, 0.30);
+  --aura-secondary: rgba(99, 102, 241, 0.22);
+  --aura-edge: rgba(79, 70, 229, 0.22);
+}
+.nlaws-ambient-aura::before,
+.nlaws-ambient-aura::after {
+  content: '';
+  position: absolute;
+  border-radius: 9999px;
+  filter: blur(28px);
+  will-change: transform, opacity;
+}
+.nlaws-ambient-aura::before {
+  left: 50%;
+  bottom: -16vh;
+  width: min(110vw, 860px);
+  height: 34vh;
+  margin-left: calc(min(110vw, 860px) / -2);
+  background: radial-gradient(ellipse at center, var(--aura-primary) 0%, var(--aura-secondary) 38%, transparent 72%);
+}
+.nlaws-ambient-aura::after {
+  right: -10vw;
+  top: -12vh;
+  width: min(62vw, 480px);
+  height: 24vh;
+  background: radial-gradient(ellipse at center, var(--aura-secondary) 0%, transparent 72%);
+}
+.nlaws-ambient-aura[data-ai-active='true'] {
+  opacity: 1;
+}
+.nlaws-ambient-aura[data-ai-active='true']::before {
+  animation: nlawsAuraBreath 7.2s ease-in-out infinite;
+}
+.nlaws-ambient-aura[data-ai-active='true']::after {
+  animation: nlawsAuraBreath 9.4s ease-in-out infinite reverse;
+}
+@media (prefers-reduced-motion: reduce) {
+  .nlaws-ambient-aura::before,
+  .nlaws-ambient-aura::after {
+    animation: none !important;
+  }
+}
+
+@keyframes nlawsRotateWordIn {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 65%, 0);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+.nlaws-rotating-word {
+  animation: nlawsRotateWordIn 320ms var(--nlaws-spring-snappy) both;
+  will-change: transform, opacity;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nlaws-rotating-word {
+    animation: none !important;
+  }
+}
+
+/* v203.42: Zero-JS CSS Scroll Fade edge mask for legal TOCs & drawers */
+.nlaws-scroll-fade {
+  -webkit-mask-image: linear-gradient(
+    to bottom,
+    transparent 0%,
+    black 14px,
+    black calc(100% - 14px),
+    transparent 100%
+  );
+  mask-image: linear-gradient(
+    to bottom,
+    transparent 0%,
+    black 14px,
+    black calc(100% - 14px),
+    transparent 100%
+  );
+}
+
+/* v203.42: GPU-native View Transitions (PageTransitionShared) */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 210ms;
+  animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation-duration: 0.01ms !important;
+  }
+}
+
+
+/* ============================================================================
+   ANIMATE UI — LUCIDE ANIMATE-ON-HOVER & SUBTLE BLUR-TO-SHARP (v205.11)
+   Balanced with Lucian UX/UI: GPU-only transform/filter, zero layout shift
+   ============================================================================ */
+@keyframes nlawsIconBellRing {
+  0%, 100% { transform: rotate(0deg); }
+  20% { transform: rotate(14deg); }
+  40% { transform: rotate(-12deg); }
+  60% { transform: rotate(8deg); }
+  80% { transform: rotate(-5deg); }
+}
+
+@keyframes nlawsIconSearchPulse {
+  0%, 100% { transform: scale(1) rotate(0deg); }
+  45% { transform: scale(1.12) rotate(-8deg); }
+  75% { transform: scale(1.04) rotate(3deg); }
+}
+
+@keyframes nlawsIconScaleBalance {
+  0%, 100% { transform: rotate(0deg); }
+  30% { transform: rotate(-7deg); }
+  65% { transform: rotate(6deg); }
+}
+
+@keyframes nlawsIconSparklePop {
+  0%, 100% { transform: scale(1) rotate(0deg); }
+  45% { transform: scale(1.14) rotate(12deg); }
+}
+
+@keyframes nlawsIconLift {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-2px); }
+}
+
+@keyframes nlawsIconSpinSoft {
+  0%, 100% { transform: rotate(0deg); }
+  50% { transform: rotate(18deg); }
+}
+
+.nlaws-icon-anim {
+  transform-origin: center;
+  transition: transform 220ms var(--nlaws-ease-focus, cubic-bezier(0.22, 1, 0.36, 1));
+}
+
+.group:hover .nlaws-icon-bell,
+.nlaws-icon-bell:hover {
+  transform-origin: top center;
+  animation: nlawsIconBellRing 520ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.group:hover .nlaws-icon-search,
+.nlaws-icon-search:hover {
+  animation: nlawsIconSearchPulse 420ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.group:hover .nlaws-icon-scale,
+.nlaws-icon-scale:hover {
+  animation: nlawsIconScaleBalance 480ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.group:hover .nlaws-icon-sparkle,
+.nlaws-icon-sparkle:hover {
+  animation: nlawsIconSparklePop 420ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.group:hover .nlaws-icon-lift,
+.nlaws-icon-lift:hover {
+  animation: nlawsIconLift 360ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.group:hover .nlaws-icon-spin-soft,
+.nlaws-icon-spin-soft:hover {
+  animation: nlawsIconSpinSoft 420ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes nlawsBlurFocusIn {
+  0% {
+    opacity: 0.01;
+    filter: blur(5px);
+  }
+  100% {
+    opacity: 1;
+    filter: blur(0px);
+  }
+}
+
+.nlaws-stagger-item {
+  animation: nlawsBlurFocusIn 260ms var(--nlaws-ease-focus, cubic-bezier(0.22, 1, 0.36, 1)) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .group:hover .nlaws-icon-bell,
+  .nlaws-icon-bell:hover,
+  .group:hover .nlaws-icon-search,
+  .nlaws-icon-search:hover,
+  .group:hover .nlaws-icon-scale,
+  .nlaws-icon-scale:hover,
+  .group:hover .nlaws-icon-sparkle,
+  .nlaws-icon-sparkle:hover,
+  .group:hover .nlaws-icon-lift,
+  .nlaws-icon-lift:hover,
+  .group:hover .nlaws-icon-spin-soft,
+  .nlaws-icon-spin-soft:hover {
+    animation: none;
+  }
+}
+
+/* === v205.37 Editorial Inputs & Mobile Smart Chrome === */
+.nlaws-editorial-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.nlaws-editorial-label {
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: #64748b;
+  padding-left: 2px;
+}
+
+html.dark .nlaws-editorial-label {
+  color: #94a3b8;
+}
+
+/* === v205.94: Kiểu K — Floating White Shadow (Nền trắng thuần, không viền cứng, bóng đổ nhẹ) === */
+.nlaws-editorial-input,
+.nlaws-editorial-textarea {
+  width: 100%;
+  border: 0;
+  border-radius: 12px;
+  background: #ffffff;
+  padding: 9px 13px;
+  font-size: 13px;
+  line-height: 1.45;
+  color: #0f172a;
+  box-shadow: 0 2px 10px -2px rgba(37, 99, 235, 0.08), 0 1px 3px rgba(15, 23, 42, 0.05);
+  transition: background-color 180ms ease, box-shadow 180ms ease;
+}
+
+.nlaws-editorial-input::placeholder,
+.nlaws-editorial-textarea::placeholder {
+  color: #94a3b8;
+}
+
+.nlaws-editorial-input:hover,
+.nlaws-editorial-textarea:hover {
+  box-shadow: 0 4px 14px -2px rgba(37, 99, 235, 0.13), 0 1px 3px rgba(15, 23, 42, 0.06);
+}
+
+.nlaws-editorial-input:focus,
+.nlaws-editorial-textarea:focus {
+  outline: none;
+  background: #ffffff;
+  box-shadow: 0 0 0 1.5px rgba(37, 99, 235, 0.72), 0 0 0 5px rgba(37, 99, 235, 0.12), 0 6px 18px -4px rgba(37, 99, 235, 0.18);
+}
+
+html.dark .nlaws-editorial-input,
+html.dark .nlaws-editorial-textarea {
+  background: #0f172a;
+  color: #f1f5f9;
+  box-shadow: 0 0 0 1px rgba(148, 163, 184, 0.16), 0 2px 10px -2px rgba(0, 0, 0, 0.35);
+}
+
+html.dark .nlaws-editorial-input:focus,
+html.dark .nlaws-editorial-textarea:focus {
+  background: #111b30;
+  box-shadow: 0 0 0 1.5px rgba(96, 165, 250, 0.75), 0 0 0 4px rgba(59, 130, 246, 0.16);
+}
+
+/* === v205.39 Instant Theme Switch, Smooth News Reveal & Mobile 120fps Performance === */
+html.nlaws-theme-switching *,
+html.nlaws-theme-switching *::before,
+html.nlaws-theme-switching *::after {
+  transition: none !important;
+  animation-play-state: paused !important;
+}
+
+@keyframes nlawsPanelReveal {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 6px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.nlaws-panel-reveal {
+  animation: nlawsPanelReveal 180ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* Mobile Always-Visible RAG Chat Composer Dock (Flush to safe-area-inset-bottom, no BottomNav) */
+@media (max-width: 1023px) {
+  /* Gemini / ChatGPT-style Mobile Fixed Composer Portal (mounted directly on document.body) */
+  .nlaws-mobile-composer-portal {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 45;
+    padding: 10px 10px max(8px, env(safe-area-inset-bottom, 0px));
+    background: linear-gradient(
+      to top,
+      rgba(246, 248, 252, 0.94) 72%,
+      rgba(246, 248, 252, 0) 100%
+    );
+    transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1);
+    will-change: transform;
+    pointer-events: none;
+  }
+
+  .nlaws-mobile-composer-portal > .nlaws-mobile-composer-inner {
+    pointer-events: auto;
+    max-width: 680px;
+    margin: 0 auto;
+  }
+
+  html.dark .nlaws-mobile-composer-portal {
+    background: linear-gradient(
+      to top,
+      rgba(11, 17, 32, 0.94) 72%,
+      rgba(11, 17, 32, 0) 100%
+    );
+  }
+
+  .nlaws-mobile-composer-portal.is-kb-open,
+  html[data-mobile-keyboard="open"] .nlaws-mobile-composer-portal {
+    bottom: 0px;
+    transform: none !important;
+    padding: 8px 8px 6px;
+  }
+
+  html[data-mobile-keyboard="open"] main {
+    padding-bottom: calc(var(--nlaws-composer-dock-h, 120px) + 16px) !important;
+  }
+
+  /* Giữ hiệu năng 60-120fps trên Mobile: vẫn giữ Soft Glass Blur nhẹ trên header, composer, modal, sheet, dropdown; không stagger dài */
+  .nlaws-stagger-item {
+    animation: none !important;
+  }
+}
+
+/* === v205.94 Global Kiểu K — Floating White Shadow across all modules === */
+main input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]):not([type="color"]):not(.u452-ta):not([data-raw-input="true"]),
+main textarea:not(.u452-ta):not([data-raw-input="true"]),
+main select:not([data-raw-input="true"]) {
+  border: 0 !important;
+  min-height: 40px;
+  border-radius: 12px !important;
+  background-color: #ffffff !important;
+  box-shadow: 0 2px 10px -2px rgba(37, 99, 235, 0.08), 0 1px 3px rgba(15, 23, 42, 0.05) !important;
+  transition: background-color 180ms ease, box-shadow 180ms ease;
+}
+
+main input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]):not([type="color"]):not(.u452-ta):not([data-raw-input="true"]):hover,
+main textarea:not(.u452-ta):not([data-raw-input="true"]):hover,
+main select:not([data-raw-input="true"]):hover {
+  box-shadow: 0 4px 14px -2px rgba(37, 99, 235, 0.13), 0 1px 3px rgba(15, 23, 42, 0.06) !important;
+}
+
+main input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]):not([type="color"]):not(.u452-ta):not([data-raw-input="true"]):focus,
+main textarea:not(.u452-ta):not([data-raw-input="true"]):focus,
+main select:not([data-raw-input="true"]):focus {
+  outline: none !important;
+  background-color: #ffffff !important;
+  box-shadow: 0 0 0 1.5px rgba(37, 99, 235, 0.72), 0 0 0 5px rgba(37, 99, 235, 0.12), 0 6px 18px -4px rgba(37, 99, 235, 0.18) !important;
+}
+
+html.dark main input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]):not([type="color"]):not(.u452-ta):not([data-raw-input="true"]),
+html.dark main textarea:not(.u452-ta):not([data-raw-input="true"]),
+html.dark main select:not([data-raw-input="true"]) {
+  background-color: #0f172a !important;
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.10), 0 2px 10px -2px rgba(2, 6, 23, 0.35) !important;
+}
+
+html.dark main input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]):not([type="color"]):not(.u452-ta):not([data-raw-input="true"]):focus,
+html.dark main textarea:not(.u452-ta):not([data-raw-input="true"]):focus,
+html.dark main select:not([data-raw-input="true"]):focus {
+  background-color: #1e293b !important;
+  box-shadow: 0 0 0 1.5px rgba(96, 165, 250, 0.72), 0 0 0 4px rgba(59, 130, 246, 0.16) !important;
+}
+
+/* Đồng bộ Kiểu K cho các ô nhập trong Modal / Dialog */
+[role="dialog"] input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]):not([type="color"]):not([data-raw-input="true"]),
+[role="dialog"] textarea:not([data-raw-input="true"]),
+[role="dialog"] select:not([data-raw-input="true"]) {
+  border: 0 !important;
+  border-radius: 12px !important;
+  background-color: #ffffff !important;
+  box-shadow: 0 2px 10px -2px rgba(37, 99, 235, 0.08), 0 1px 3px rgba(15, 23, 42, 0.05) !important;
+  transition: background-color 180ms ease, box-shadow 180ms ease;
+}
+[role="dialog"] input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]):not([type="color"]):not([data-raw-input="true"]):focus,
+[role="dialog"] textarea:not([data-raw-input="true"]):focus,
+[role="dialog"] select:not([data-raw-input="true"]):focus {
+  outline: none !important;
+  box-shadow: 0 0 0 1.5px rgba(37, 99, 235, 0.72), 0 0 0 5px rgba(37, 99, 235, 0.12), 0 6px 18px -4px rgba(37, 99, 235, 0.18) !important;
+}
+html.dark [role="dialog"] input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]):not([type="color"]):not([data-raw-input="true"]),
+html.dark [role="dialog"] textarea:not([data-raw-input="true"]),
+html.dark [role="dialog"] select:not([data-raw-input="true"]) {
+  background-color: #0f172a !important;
+  box-shadow: 0 0 0 1px rgba(148, 163, 184, 0.16), 0 2px 10px -2px rgba(0, 0, 0, 0.35) !important;
+}
+
+/* Đảm bảo chế độ Đọc sách vẫn giữ input, dropdown và chọn ngày dịu mắt không chói trắng */
+html.nlaws-reading-comfort-page main input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]):not([type="color"]),
+html.nlaws-reading-comfort-page main textarea,
+html.nlaws-reading-comfort-page main select,
+html.nlaws-reading-comfort-page aside input,
+html.nlaws-reading-comfort-page .u430-trigger:not([data-variant="hero"]),
+html.nlaws-reading-comfort-page .u431-trigger {
+  background-color: #faf3e3 !important;
+  box-shadow: 0 0 0 1px #e3d6bc !important;
+  color: #4a3f32 !important;
+}
+
+/* v205.80: In-Document Find Highlight Marks (PC & Mobile) */
+mark.nlaws-find-mark {
+  background: rgba(250, 204, 21, 0.38);
+  color: inherit;
+  border-radius: 3px;
+  padding: 0 1px;
+  transition: background-color 140ms ease, box-shadow 140ms ease;
+}
+html.dark mark.nlaws-find-mark {
+  background: rgba(250, 204, 21, 0.28);
+  color: #fef08a;
+}
+mark.nlaws-find-mark.nlaws-find-mark-active {
+  background: #f59e0b;
+  color: #0f172a;
+  font-weight: 700;
+  box-shadow: 0 0 0 2px rgba(245, 158, 11, 0.42);
+}
+html.dark mark.nlaws-find-mark.nlaws-find-mark-active {
+  background: #fbbf24;
+  color: #0f172a;
+  box-shadow: 0 0 0 2px rgba(251, 191, 36, 0.48);
+}
+
+/* v205.82: Suppress native browser focus ring inside custom single-surface search inputs */
+[data-raw-input="true"]:focus,
+[data-raw-input="true"]:focus-visible {
+  outline: none !important;
+  box-shadow: none !important;
+}
+
+/* v205.84: Temporarily resolve real layout heights during TOC / Find jumps so 1 tap lands on exact pixel */
+.nlaws-doc-exact-scroll .nlaws-cv-item,
+.nlaws-doc-exact-scroll .nlaws-cv-chapter {
+  content-visibility: visible !important;
+}
+
+/* === Refined GPU-only Introductory Home Button (N-MDS) === */
+.nlaws-home-intro-btn {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+}
+.nlaws-home-intro-btn::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    105deg,
+    transparent 24%,
+    rgba(59, 130, 246, 0.14) 46%,
+    rgba(255, 255, 255, 0.65) 52%,
+    transparent 76%
+  );
+  transform: translate3d(-135%, 0, 0);
+  animation: nlawsHomeSheen 6.5s cubic-bezier(0.22, 1, 0.36, 1) 0.9s infinite;
+  pointer-events: none;
+  z-index: 0;
+}
+.dark .nlaws-home-intro-btn::after,
+.nlaws-home-intro-btn-dark::after {
+  background: linear-gradient(
+    105deg,
+    transparent 24%,
+    rgba(147, 197, 253, 0.14) 46%,
+    rgba(255, 255, 255, 0.24) 52%,
+    transparent 76%
+  );
+}
+.nlaws-home-intro-btn > * {
+  position: relative;
+  z-index: 1;
+}
+.nlaws-home-intro-dot {
+  animation: nlawsHomeDotPulse 3.2s ease-in-out 0.6s 3;
+}
+.nlaws-home-intro-arrow {
+  display: inline-block;
+  transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+}
+@media (hover: hover) and (pointer: fine) {
+  .nlaws-home-intro-btn:hover .nlaws-home-intro-arrow {
+    transform: translate3d(1.5px, -1.5px, 0);
+  }
+}
+@keyframes nlawsHomeSheen {
+  0%, 76% {
+    transform: translate3d(-135%, 0, 0);
+    opacity: 0;
+  }
+  80% {
+    opacity: 1;
+  }
+  96% {
+    transform: translate3d(135%, 0, 0);
+    opacity: 1;
+  }
+  100% {
+    transform: translate3d(135%, 0, 0);
+    opacity: 0;
+  }
+}
+@keyframes nlawsHomeDotPulse {
+  0%, 100% {
+    opacity: 1;
+    transform: scale3d(1, 1, 1);
+  }
+  50% {
+    opacity: 0.45;
+    transform: scale3d(0.8, 0.8, 1);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .nlaws-home-intro-btn::after,
+  .nlaws-home-intro-dot {
+    animation: none !important;
+  }
+}
+
+/* === v205.90: 3 chấm nhảy tải dữ liệu tinh gọn (GPU-only) === */
+@keyframes nlawsBounceDot {
+  0%, 80%, 100% {
+    transform: translateY(0) scale(0.88);
+    opacity: 0.42;
+  }
+  40% {
+    transform: translateY(-5px) scale(1.06);
+    opacity: 1;
+  }
+}
+.nlaws-loading-dots {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.nlaws-loading-dots > span {
+  width: 7px;
+  height: 7px;
+  border-radius: 9999px;
+  background-color: currentColor;
+  animation: nlawsBounceDot 1.05s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+  will-change: transform, opacity;
+}
+.nlaws-loading-dots > span:nth-child(2) {
+  animation-delay: 0.14s;
+}
+.nlaws-loading-dots > span:nth-child(3) {
+  animation-delay: 0.28s;
+}
+@media (prefers-reduced-motion: reduce) {
+  .nlaws-loading-dots > span {
+    animation: none !important;
+    opacity: 0.75;
+  }
+}
+
+/* === v205.93: Chế độ Đọc sách dịu mắt TOÀN MÀN HÌNH (Warm Paper + Muted Buttons & Low-Glare Text) === */
+html.nlaws-reading-comfort-page,
+html.nlaws-reading-comfort-page body,
+html.nlaws-reading-comfort-page .min-h-screen {
+  background-color: #f1e7d2 !important;
+  background-image: none !important;
+  color: #534739 !important;
+  transition: background-color 240ms ease, color 240ms ease;
+}
+html.nlaws-reading-comfort-page header,
+html.nlaws-reading-comfort-page .u212-header {
+  filter: saturate(0.45) brightness(0.95);
+}
+html.nlaws-reading-comfort-page main section,
+html.nlaws-reading-comfort-page main article,
+html.nlaws-reading-comfort-page aside > div,
+html.nlaws-reading-comfort-page footer,
+.nlaws-reading-comfort {
+  background-color: #faf3e3 !important;
+  border-color: #e3d6bc !important;
+  color: #534739 !important;
+  box-shadow: none !important;
+}
+html.nlaws-reading-comfort-page aside {
+  opacity: 0.84;
+  transition: opacity 200ms ease;
+}
+html.nlaws-reading-comfort-page aside:hover {
+  opacity: 1;
+}
+html.nlaws-reading-comfort-page .nlaws-rc-toolbar,
+.nlaws-reading-comfort .nlaws-rc-toolbar {
+  background-color: #f4ead4 !important;
+  border-color: #e3d6bc !important;
+}
+html.nlaws-reading-comfort-page .bg-white,
+html.nlaws-reading-comfort-page .bg-white\/90,
+html.nlaws-reading-comfort-page .bg-slate-50,
+html.nlaws-reading-comfort-page .bg-slate-50\/50,
+html.nlaws-reading-comfort-page .bg-slate-50\/70,
+html.nlaws-reading-comfort-page .bg-slate-50\/90,
+html.nlaws-reading-comfort-page .bg-slate-100,
+html.nlaws-reading-comfort-page .bg-slate-100\/80,
+html.nlaws-reading-comfort-page .bg-blue-50,
+html.nlaws-reading-comfort-page .bg-blue-50\/70,
+html.nlaws-reading-comfort-page .bg-gradient-to-br,
+.nlaws-reading-comfort .nlaws-word-paper,
+.nlaws-reading-comfort .bg-white,
+.nlaws-reading-comfort .bg-slate-50,
+.nlaws-reading-comfort .bg-slate-50\/50,
+.nlaws-reading-comfort .bg-slate-50\/70,
+.nlaws-reading-comfort .bg-slate-50\/90 {
+  background-color: #f6eedb !important;
+  background-image: none !important;
+  border-color: #e3d6bc !important;
+}
+/* Làm nhạt màu các nút nổi bật (xanh dương, đen navy, gradient) để không gây chói / phân tán khi đọc */
+html.nlaws-reading-comfort-page main button,
+html.nlaws-reading-comfort-page main a,
+html.nlaws-reading-comfort-page aside button,
+html.nlaws-reading-comfort-page aside a {
+  box-shadow: none !important;
+}
+html.nlaws-reading-comfort-page main .bg-blue-600,
+html.nlaws-reading-comfort-page main .bg-blue-500,
+html.nlaws-reading-comfort-page main .bg-indigo-600,
+html.nlaws-reading-comfort-page main .bg-navy-900,
+html.nlaws-reading-comfort-page main .bg-slate-900,
+html.nlaws-reading-comfort-page main .bg-gradient-to-r,
+html.nlaws-reading-comfort-page aside .bg-blue-600,
+html.nlaws-reading-comfort-page aside .bg-blue-500,
+html.nlaws-reading-comfort-page aside .bg-navy-900,
+html.nlaws-reading-comfort-page aside .bg-slate-900 {
+  background-color: #e5d8bd !important;
+  background-image: none !important;
+  color: #4b3f31 !important;
+  border-color: #d6c5a3 !important;
+}
+html.nlaws-reading-comfort-page main .bg-blue-600:hover,
+html.nlaws-reading-comfort-page main .bg-navy-900:hover,
+html.nlaws-reading-comfort-page main .bg-slate-900:hover,
+html.nlaws-reading-comfort-page aside .bg-blue-600:hover,
+html.nlaws-reading-comfort-page aside .bg-navy-900:hover {
+  background-color: #dccba8 !important;
+  color: #3a2f24 !important;
+}
+html.nlaws-reading-comfort-page main .text-blue-700,
+html.nlaws-reading-comfort-page main .text-blue-600,
+html.nlaws-reading-comfort-page aside .text-blue-700,
+html.nlaws-reading-comfort-page aside .text-blue-600,
+html.nlaws-reading-comfort-page main .text-emerald-700,
+html.nlaws-reading-comfort-page main .text-amber-700 {
+  color: #6a5b48 !important;
+}
+html.nlaws-reading-comfort-page main .bg-emerald-50,
+html.nlaws-reading-comfort-page main .bg-amber-50,
+html.nlaws-reading-comfort-page main .bg-rose-50,
+html.nlaws-reading-comfort-page main .bg-sky-50 {
+  background-color: #f0e5ce !important;
+  border-color: #dfd0b2 !important;
+}
+/* Làm dịu độ gắt chữ toàn trang giúp đọc lâu tập trung hơn */
+html.nlaws-reading-comfort-page main p,
+html.nlaws-reading-comfort-page main li,
+.nlaws-reading-comfort p,
+.nlaws-reading-comfort li {
+  color: #55483a !important;
+}
+html.nlaws-reading-comfort-page main h1,
+html.nlaws-reading-comfort-page main h2,
+html.nlaws-reading-comfort-page main h3,
+html.nlaws-reading-comfort-page main h4,
+.nlaws-reading-comfort h1,
+.nlaws-reading-comfort h2,
+.nlaws-reading-comfort h3,
+.nlaws-reading-comfort h4 {
+  color: #41362a !important;
+}
+html.nlaws-reading-comfort-page .text-slate-900,
+html.nlaws-reading-comfort-page .text-slate-800,
+html.nlaws-reading-comfort-page .text-navy-900 {
+  color: #493d30 !important;
+}
+html.nlaws-reading-comfort-page .text-slate-700,
+html.nlaws-reading-comfort-page .text-slate-600 {
+  color: #665847 !important;
+}
+html.nlaws-reading-comfort-page .text-slate-500,
+html.nlaws-reading-comfort-page .text-slate-400 {
+  color: #847664 !important;
+}
+/* Nút đang bật chế độ Dịu mắt giữ sắc vàng ấm nhẹ để nhận biết */
+html.nlaws-reading-comfort-page button[aria-pressed='true'] {
+  background-color: #ebd9b0 !important;
+  border-color: #d4bc88 !important;
+  color: #544225 !important;
+}
+
+/* Dark mode full-screen reading comfort */
+html.dark.nlaws-reading-comfort-page,
+html.dark.nlaws-reading-comfort-page body,
+html.dark.nlaws-reading-comfort-page .min-h-screen {
+  background-color: #15120e !important;
+  background-image: none !important;
+  color: #ccc2ae !important;
+}
+html.dark.nlaws-reading-comfort-page main section,
+html.dark.nlaws-reading-comfort-page main article,
+html.dark.nlaws-reading-comfort-page aside > div,
+html.dark.nlaws-reading-comfort-page footer,
+html.dark .nlaws-reading-comfort {
+  background-color: #1d1914 !important;
+  border-color: #342d22 !important;
+  color: #ccc2ae !important;
+  box-shadow: none !important;
+}
+html.dark.nlaws-reading-comfort-page .nlaws-rc-toolbar,
+html.dark .nlaws-reading-comfort .nlaws-rc-toolbar {
+  background-color: #241f18 !important;
+  border-color: #342d22 !important;
+}
+html.dark.nlaws-reading-comfort-page .dark\:bg-\[\#0f172a\],
+html.dark.nlaws-reading-comfort-page .dark\:bg-slate-900,
+html.dark .nlaws-reading-comfort .nlaws-word-paper,
+html.dark .nlaws-reading-comfort .dark\:bg-\[\#0f172a\],
+html.dark .nlaws-reading-comfort .dark\:bg-slate-900 {
+  background-color: #1d1914 !important;
+  background-image: none !important;
+  border-color: #342d22 !important;
+}
+html.dark.nlaws-reading-comfort-page main .bg-blue-600,
+html.dark.nlaws-reading-comfort-page main .bg-blue-500,
+html.dark.nlaws-reading-comfort-page main .bg-indigo-600,
+html.dark.nlaws-reading-comfort-page main .bg-navy-900,
+html.dark.nlaws-reading-comfort-page main .bg-slate-900,
+html.dark.nlaws-reading-comfort-page main .bg-gradient-to-r,
+html.dark.nlaws-reading-comfort-page aside .bg-blue-600,
+html.dark.nlaws-reading-comfort-page aside .bg-navy-900 {
+  background-color: #2d271e !important;
+  background-image: none !important;
+  color: #cfc5b0 !important;
+  border-color: #42392b !important;
+}
+html.dark.nlaws-reading-comfort-page main p,
+html.dark.nlaws-reading-comfort-page main li,
+html.dark .nlaws-reading-comfort p,
+html.dark .nlaws-reading-comfort li {
+  color: #c8beaa !important;
+}
+html.dark.nlaws-reading-comfort-page main h1,
+html.dark.nlaws-reading-comfort-page main h2,
+html.dark.nlaws-reading-comfort-page main h3,
+html.dark.nlaws-reading-comfort-page main h4,
+html.dark .nlaws-reading-comfort h1,
+html.dark .nlaws-reading-comfort h2,
+html.dark .nlaws-reading-comfort h3,
+html.dark .nlaws-reading-comfort h4 {
+  color: #ddd4c0 !important;
+}
+
+/* ============================================================================
+   vN03.4 PR6: CSS Dot-Leader cho Biểu mẫu / Phụ lục (chống rớt chấm & tràn ngang)
+   ============================================================================ */
+.nlaws-dot-leader-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 0.28em;
+  row-gap: 0.12em;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+
+.nlaws-dot-leader {
+  display: inline-block;
+  flex: 1 1 3.2rem;
+  min-width: 2.2rem;
+  max-width: 100%;
+  border-bottom: 1px dotted currentColor;
+  opacity: 0.75;
+  transform: translateY(-0.22em);
+  vertical-align: baseline;
+}
+
+.nlaws-dot-leader-short {
+  flex: 0 1 5rem;
+  min-width: 2rem;
+}
+
+.nlaws-dot-leader-medium {
+  flex: 1 1 5.5rem;
+  min-width: 3rem;
+}
+
+.nlaws-dot-leader-long {
+  flex: 1 1 9rem;
+  min-width: 4rem;
+}
+
+@media (max-width: 1023px) {
+  .nlaws-journeys { padding-bottom: env(safe-area-inset-bottom,0px); }
+  body:has(.nlaws-journeys) .nlaws-journey-content { padding-bottom: calc(4rem + env(safe-area-inset-bottom,0px)); }
+  body:has(.nlaws-journeys) .nlaws-mobile-composer-portal:not(.is-kb-open) { bottom: calc(4.85rem + env(safe-area-inset-bottom,0px)); }
+  html[data-mobile-keyboard="open"] .nlaws-journeys,
+  body:has(:is(input,textarea,[contenteditable=true]):focus) .nlaws-journeys,
+  body:has([aria-modal=true]) .nlaws-journeys { display: none; }
+  body:has(:is(input,textarea,[contenteditable=true]):focus) .nlaws-mobile-composer-portal:not(.is-kb-open) { bottom: 0; }
+}
+
+/* Library workspace and stand-alone case reader share N-MDS surfaces and focus. */
+:is(.legal-search,.case-reader) { overflow-wrap:anywhere; padding-bottom:calc(6rem + env(safe-area-inset-bottom)); }
+:is(.legal-search,.case-reader) :is(button,input,select,article a,header a,nav a,dialog a) { min-height:44px; }
+:is(.legal-search,.case-reader) button { min-width:44px; }
+:is(.legal-search,.case-reader) :is(button,input,select,a):focus-visible { outline:2px solid var(--nlaws-accent); outline-offset:-2px; }
+.legal-search .u039-wrap[data-size] .u039-tab { min-height:44px; padding-inline:5px; font-size:clamp(11px,3vw,14px); white-space:normal; }
+.legal-search .u449[data-touch=true] .u449-sl { grid-template-columns:repeat(var(--u449-cols),44px); }
+.legal-search .u449[data-touch=true] :is(.u449-n,.u449-pill) { width:44px; height:44px; }
+.legal-search .u429 .u429-in::placeholder { color:var(--nlaws-ink-secondary); }
+.legal-search .u429-in { min-width:0; }
+.legal-search form input:not(.u429-in) { min-width:0; max-width:100%; }
+.case-reader button { color:var(--nlaws-accent); font-size:14px; font-weight:700; }
+.case-reader dialog { padding-bottom:calc(1rem + env(safe-area-inset-bottom)); }
